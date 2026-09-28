@@ -1,0 +1,311 @@
+// js/planner.js - Seguimiento de Hitos y Fases Adaptadas por Tipo de Proyecto
+
+let filtroPlannerTipo = "todos";
+
+// Definición de las fases según la naturaleza del proyecto
+function obtenerFasesPorTipo(tipo) {
+  const t = (tipo || "").toLowerCase();
+
+  // Caso: Cumplimiento Normativo / Oficios Judiciales / Auditorías (4 Fases)
+  if (t.includes("cumplimiento") || t.includes("auditor") || t.includes("oficio") || t.includes("legal") || t.includes("requerimiento")) {
+    return [
+      { key: "relevamiento", label: "1. Recepción y Análisis de Alcance" },
+      { key: "funcional", label: "2. Relevamiento de Evidencias / Logs" },
+      { key: "desarrollo", label: "3. Elaboración de Informe Técnico" },
+      { key: "produccion", label: "4. Elevación Formal / Respuesta" }
+    ];
+  }
+
+  // Caso: Contrataciones y Licitaciones (4 Fases)
+  if (t === "contratación" || t === "contratacion" || t === "licitación" || t === "licitacion") {
+    return [
+      { key: "relevamiento", label: "1. Especificaciones Técnicas (ET/TdR)" },
+      { key: "funcional", label: "2. Dictamen / Informe Técnico" },
+      { key: "desarrollo", label: "3. Proceso en curso / Evaluación" },
+      { key: "produccion", label: "4. Adjudicación / Contrato" }
+    ];
+  }
+
+  // Caso: Infraestructura (4 Fases)
+  if (t === "infraestructura") {
+    return [
+      { key: "relevamiento", label: "1. Relevamiento técnico" },
+      { key: "funcional", label: "2. Arquitectura y Seguridad" },
+      { key: "desarrollo", label: "3. Aprovisionamiento (VMs/DNS)" },
+      { key: "produccion", label: "4. Puesta en Operación" }
+    ];
+  }
+
+  // Por defecto: Desarrollo de Software (5 Fases)
+  return [
+    { key: "relevamiento", label: "1. Relevamiento inicial" },
+    { key: "funcional", label: "2. Documento Funcional" },
+    { key: "desarrollo", label: "3. Desarrollo / Ejecución" },
+    { key: "testeo", label: "4. Testeo / QoA" },
+    { key: "produccion", label: "5. Producción / Entrega" }
+  ];
+}
+
+function renderPlanner() {
+  const contenedor = document.getElementById("planner");
+  if (!contenedor) return;
+
+  if (proyectos.length === 0) {
+    contenedor.innerHTML = `
+      <div class="card" style="text-align: center; padding: 40px;">
+        <p class="text-muted">No hay proyectos para mostrar en el Planner.</p>
+      </div>
+    `;
+    return;
+  }
+
+  // Filtrar según el selector del Planner
+  const proyectosFiltrados = proyectos.filter(p => {
+    const t = (p.tipo || "").toLowerCase();
+    if (filtroPlannerTipo === "todos") return true;
+    if (filtroPlannerTipo === "desarrollo") return t === "desarrollo";
+    if (filtroPlannerTipo === "contrataciones") return t === "contratación" || t === "contratacion" || t === "licitación" || t === "licitacion";
+    if (filtroPlannerTipo === "cumplimiento") return t.includes("cumplimiento") || t.includes("auditor") || t.includes("oficio") || t.includes("legal");
+    if (filtroPlannerTipo === "infraestructura") return t === "infraestructura";
+    return true;
+  });
+
+  let html = `
+    <div class="card" style="margin-bottom: 20px;">
+      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h2>Planner de Fases e Hitos (${proyectosFiltrados.length} iniciativas)</h2>
+          <p class="text-muted">Fases dinámicas para Desarrollos, Contrataciones, Infraestructura y Cumplimiento Normativo / Auditorías.</p>
+        </div>
+
+        <!-- Filtro Rápido del Planner -->
+        <div class="select-filters">
+          <select onchange="cambiarFiltroPlannerTipo(this.value)">
+            <option value="todos" ${filtroPlannerTipo === 'todos' ? 'selected' : ''}>Mostrar: Todos los Tipos</option>
+            <option value="desarrollo" ${filtroPlannerTipo === 'desarrollo' ? 'selected' : ''}>💻 Solo Desarrollos (5 Fases)</option>
+            <option value="cumplimiento" ${filtroPlannerTipo === 'cumplimiento' ? 'selected' : ''}>⚖️ Oficios y Auditorías (4 Fases)</option>
+            <option value="contrataciones" ${filtroPlannerTipo === 'contrataciones' ? 'selected' : ''}>📑 Contrataciones y Licitaciones (4 Fases)</option>
+            <option value="infraestructura" ${filtroPlannerTipo === 'infraestructura' ? 'selected' : ''}>☁️ Infraestructura (4 Fases)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="planner-grid">
+  `;
+
+  proyectosFiltrados.forEach((p) => {
+    const indexMaster = proyectos.findIndex(item => item.id === p.id || item.proyecto === p.proyecto);
+    html += generarHtmlTarjetaKanban(p, indexMaster, false);
+  });
+
+  html += `</div>`;
+  contenedor.innerHTML = html;
+}
+
+function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
+  const hitos = p.hitos || { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false };
+  const fases = obtenerFasesPorTipo(p.tipo);
+
+  let completados = 0;
+  fases.forEach(f => {
+    if (hitos[f.key]) completados++;
+  });
+  const porcentaje = Math.round((completados / fases.length) * 100);
+  const compClass = (p.complejidad || '').toLowerCase().replace(/\s+/g, '-');
+  const esCumplimiento = (p.tipo || '').toLowerCase().includes('cumplimiento') || (p.tipo || '').toLowerCase().includes('oficio');
+  const codigo = p.codigo || (typeof obtenerCodigoId === 'function' ? obtenerCodigoId(p, indexMaster) : 'REQ');
+
+  return `
+    <div class="planner-card ${esCumplimiento ? 'card-cumplimiento' : ''} ${p.destacadoDirector ? 'planner-card-director' : ''}" id="${esModal ? 'modalPlannerCard' : 'plannerCard-' + indexMaster}">
+      <div class="planner-card-header">
+        <div>
+          <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
+            <span class="badge badge-id">${codigo}</span>
+            ${p.destacadoDirector ? `<span class="badge badge-director-chip" title="Tema destacado para reunión con el Director">👔 Director</span>` : ''}
+            <h3 class="planner-title" style="margin-bottom:0;">${p.proyecto || 'Sin Nombre'}</h3>
+          </div>
+          ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600; margin-bottom:4px;">📁 ${p.expediente}</div>` : ''}
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+            <span class="badge badge-tipo">${p.tipo || 'General'}</span>
+            <span class="badge badge-area">${p.area || 'General'}</span>
+            <span class="badge badge-${(p.prioridad || 'media').toLowerCase()}">${p.prioridad || 'Media'}</span>
+            <span class="badge badge-comp-${compClass}">${p.complejidad || '-'}</span>
+            ${p.fechaLimite ? `<span class="badge badge-alta" style="background:#fee2e2; color:#b91c1c;">⏰ Vence: ${p.fechaLimite}</span>` : ''}
+          </div>
+        </div>
+        <div class="planner-progress-tag">${porcentaje}%</div>
+      </div>
+
+      <div class="progress-bar-bg">
+        <div class="progress-bar-fill" style="width: ${porcentaje}%;"></div>
+      </div>
+
+      <!-- Checklist de Fases Específicas -->
+      <div class="planner-checklist">
+        ${fases.map(f => `
+          <label class="checkbox-item ${hitos[f.key] ? 'checked' : ''}">
+            <input 
+              type="checkbox" 
+              ${hitos[f.key] ? 'checked' : ''} 
+              onchange="actualizarHito(${indexMaster}, '${f.key}', this.checked, ${esModal})"
+            />
+            <span class="custom-check"></span>
+            <span>${f.label}</span>
+          </label>
+        `).join('')}
+      </div>
+
+      <div class="planner-footer">
+        <div style="display: flex; justify-content: space-between; align-items: center;">
+          <small class="text-muted"><strong>Responsable:</strong> ${p.responsable || 'No asignado'}</small>
+          <small><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></small>
+        </div>
+        ${p.proximoHito ? `<div class="next-step-box" style="border-left-color: #10b981;"><strong>Próximo Hito:</strong> ${p.proximoHito}</div>` : ''}
+        ${p.proximoPaso ? `<div class="next-step-box"><strong>Próximo Paso:</strong> ${p.proximoPaso}</div>` : ''}
+        ${p.descripcion ? `<div style="font-size:11px; color:#475569; background:#f8fafc; padding:6px 8px; border-radius:4px; margin-top:6px;">ℹ️ <strong>Alcance:</strong> ${p.descripcion}</div>` : ''}
+
+        <!-- Sección de Tickets de Sistemas / Ticketera -->
+        <div class="planner-tickets-section">
+          <div class="planner-tickets-header">
+            <span class="planner-tickets-title">🎫 Tickets (${(Array.isArray(p.tickets) ? p.tickets : []).length})</span>
+            <button type="button" class="btn-add-ticket-trigger" onclick="mostrarInputTicket(${indexMaster}, ${esModal})" title="Vincular nuevo ticket">+ Ticket</button>
+          </div>
+          <div class="planner-tickets-list" id="ticketsList-${esModal ? 'modal' : indexMaster}">
+            ${(Array.isArray(p.tickets) && p.tickets.length > 0)
+              ? p.tickets.map((t, tIdx) => `
+                  <span class="ticket-chip">
+                    🎫 ${t}
+                    <button type="button" class="btn-remove-ticket" title="Quitar ticket" onclick="eliminarTicket(${indexMaster}, ${tIdx}, ${esModal})">&times;</button>
+                  </span>
+                `).join('')
+              : '<span class="tickets-empty-text">Sin tickets vinculados</span>'
+            }
+          </div>
+          <div class="planner-ticket-input-box" id="ticketInputBox-${esModal ? 'modal' : indexMaster}" style="display:none;">
+            <input 
+              type="text" 
+              class="ticket-inline-input" 
+              placeholder="N° o código (ej: #4820, GLPI-1045)..." 
+              id="ticketInput-${esModal ? 'modal' : indexMaster}"
+              onkeydown="if(event.key === 'Enter'){ event.preventDefault(); guardarNuevoTicket(${indexMaster}, ${esModal}); } if(event.key === 'Escape'){ ocultarInputTicket(${indexMaster}, ${esModal}); }"
+            />
+            <button type="button" class="btn-ticket-confirm" title="Confirmar" onclick="guardarNuevoTicket(${indexMaster}, ${esModal})">✓</button>
+            <button type="button" class="btn-ticket-cancel" title="Cancelar" onclick="ocultarInputTicket(${indexMaster}, ${esModal})">✕</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function cambiarFiltroPlannerTipo(val) {
+  filtroPlannerTipo = val;
+  renderPlanner();
+}
+
+function actualizarHito(indexProyecto, fase, valor, desdeModal = false) {
+  if (indexProyecto === -1 || !proyectos[indexProyecto]) return;
+
+  if (!proyectos[indexProyecto].hitos) {
+    proyectos[indexProyecto].hitos = {
+      relevamiento: false,
+      funcional: false,
+      desarrollo: false,
+      testeo: false,
+      produccion: false
+    };
+  }
+
+  proyectos[indexProyecto].hitos[fase] = valor;
+  guardar();
+
+  // Si está abierto el modal de tarjeta, refrescarlo dinámicamente
+  const modalOverlay = document.getElementById("modalTarjetaKanban");
+  const modalCuerpo = document.getElementById("modalTarjetaCuerpo");
+  if (modalOverlay && modalOverlay.classList.contains("activo") && modalCuerpo) {
+    modalCuerpo.innerHTML = generarHtmlTarjetaKanban(proyectos[indexProyecto], indexProyecto, true);
+  }
+
+  renderPlanner();
+  if (typeof renderDashboard === "function") renderDashboard();
+}
+
+// Gestión de Tickets en Tarjetas Kanban
+function mostrarInputTicket(indexMaster, esModal) {
+  const boxId = `ticketInputBox-${esModal ? 'modal' : indexMaster}`;
+  const inputId = `ticketInput-${esModal ? 'modal' : indexMaster}`;
+  const box = document.getElementById(boxId);
+  const input = document.getElementById(inputId);
+  if (box) box.style.display = "flex";
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function ocultarInputTicket(indexMaster, esModal) {
+  const boxId = `ticketInputBox-${esModal ? 'modal' : indexMaster}`;
+  const inputId = `ticketInput-${esModal ? 'modal' : indexMaster}`;
+  const box = document.getElementById(boxId);
+  const input = document.getElementById(inputId);
+  if (box) box.style.display = "none";
+  if (input) input.value = "";
+}
+
+function refrescarTarjeta(indexMaster, esModal) {
+  if (esModal) {
+    const modalCuerpo = document.getElementById("modalTarjetaCuerpo");
+    if (modalCuerpo && proyectos[indexMaster]) {
+      modalCuerpo.innerHTML = generarHtmlTarjetaKanban(proyectos[indexMaster], indexMaster, true);
+    }
+  }
+  renderPlanner();
+  if (typeof actualizarFilasPMO === "function") {
+    actualizarFilasPMO();
+  }
+}
+
+function guardarNuevoTicket(indexMaster, esModal) {
+  if (indexMaster === -1 || !proyectos[indexMaster]) return;
+
+  const inputId = `ticketInput-${esModal ? 'modal' : indexMaster}`;
+  const input = document.getElementById(inputId);
+  if (!input) return;
+
+  const valor = input.value.trim();
+  if (!valor) {
+    ocultarInputTicket(indexMaster, esModal);
+    return;
+  }
+
+  if (!Array.isArray(proyectos[indexMaster].tickets)) {
+    proyectos[indexMaster].tickets = [];
+  }
+
+  const nuevos = valor.split(",").map(t => t.trim()).filter(Boolean);
+  nuevos.forEach(t => {
+    if (!proyectos[indexMaster].tickets.includes(t)) {
+      proyectos[indexMaster].tickets.push(t);
+    }
+  });
+
+  guardar();
+  if (typeof mostrarToast === "function") {
+    mostrarToast(`Ticket ${valor} vinculado a [${proyectos[indexMaster].codigo || 'REQ'}].`, "success");
+  }
+  refrescarTarjeta(indexMaster, esModal);
+}
+
+function eliminarTicket(indexMaster, ticketIndex, esModal) {
+  if (indexMaster === -1 || !proyectos[indexMaster] || !Array.isArray(proyectos[indexMaster].tickets)) return;
+
+  const ticketEliminado = proyectos[indexMaster].tickets[ticketIndex];
+  proyectos[indexMaster].tickets.splice(ticketIndex, 1);
+
+  guardar();
+  if (typeof mostrarToast === "function") {
+    mostrarToast(`Ticket ${ticketEliminado} eliminado.`, "info");
+  }
+  refrescarTarjeta(indexMaster, esModal);
+}

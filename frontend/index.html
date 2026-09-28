@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PMO Manager V2 - Seguimiento de Proyectos</title>
+
+  <!-- CDNs Seguras para Gráficos y Exportación Excel -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+  <!-- Estilos de la Aplicación -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+  <!-- Encabezado Principal -->
+  <header class="app-header">
+    <div class="brand-container">
+      <div class="brand-logo">📊</div>
+      <div>
+        <div class="brand-title">PMO Manager V2</div>
+        <div class="brand-subtitle">Gestión de Iniciativas & Integración con Copilot Outlook</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <!-- Botón Destacado de Copilot -->
+      <button class="btn btn-copilot" onclick="abrirModalImportar()">
+        ✨ Importar de Copilot
+      </button>
+
+      <button class="btn btn-excel" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
+        📥 Exportar Excel
+      </button>
+
+      <button class="btn btn-secondary" onclick="backupJSON()" title="Descargar copia de seguridad en formato JSON">
+        💾 Backup
+      </button>
+
+      <label class="btn btn-outline" style="cursor: pointer;" title="Restaurar backup previo">
+        📂 Restaurar
+        <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
+      </label>
+    </div>
+  </header>
+
+  <!-- Pestañas de Navegación -->
+  <nav class="nav-tabs-bar">
+    <button class="nav-tab active" id="tab-dashboard" onclick="mostrarVista('dashboard')">
+      📈 Dashboard
+    </button>
+    <button class="nav-tab" id="tab-pmo" onclick="mostrarVista('pmo')">
+      📋 Matriz PMO
+    </button>
+    <button class="nav-tab" id="tab-planner" onclick="mostrarVista('planner')">
+      🎯 Planner de Hitos
+    </button>
+  </nav>
+
+  <!-- Contenedor Principal de Vistas -->
+  <main class="main-content">
+    <section id="dashboard" class="view-section"></section>
+    <section id="pmo" class="view-section" style="display: none;"></section>
+    <section id="planner" class="view-section" style="display: none;"></section>
+  </main>
+
+  <!-- MODAL: Importar desde Copilot -->
+  <div class="modal-overlay" id="modalImportar">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2>✨ Importar Iniciativa desde Copilot</h2>
+        <button class="btn-icon" onclick="cerrarModalImportar()">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="text-muted" style="margin-bottom: 14px;">
+          Pega aquí el bloque <strong>JSON</strong> o la respuesta que te generó Copilot desde Outlook al analizar correos de proyectos, licitaciones u oficios.
+        </p>
+
+        <div style="margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center;">
+          <small style="color: #2563eb; font-weight: 600;">¿Necesitas analizar un correo/oficio con Copilot?</small>
+          <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="copiarPromptCopilot()">
+            📋 Copiar Prompt para Outlook
+          </button>
+        </div>
+
+        <div class="form-group">
+          <textarea 
+            id="copilotJsonInput" 
+            rows="10" 
+            placeholder='Pega aquí el JSON generado por Copilot, por ejemplo:&#10;{&#10;  "proyecto": "Oficio Judicial Portal Empleo",&#10;  "tipo": "Cumplimiento Normativo",&#10;  "area": "Empleo",&#10;  "fecha": "2026-09-10",&#10;  "fechaLimite": "2026-09-24",&#10;  "expediente": "EX-2026-85093998",&#10;  "estado": "En relevamiento",&#10;  "prioridad": "Alta"&#10;}'
+          ></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-outline" onclick="cerrarModalImportar()">Cancelar</button>
+        <button class="btn btn-copilot" onclick="procesarImportacionCopilot()">Procesar e Incorporar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Agregar / Editar Proyecto Manualmente -->
+  <div class="modal-overlay" id="modalProyecto">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 id="modalProyectoTitulo">Nueva Iniciativa / Requerimiento</h2>
+        <button class="btn-icon" onclick="cerrarModalProyecto()">✕</button>
+      </div>
+      <form id="formProyecto" onsubmit="guardarProyectoDesdeModal(event)">
+        <input type="hidden" id="modalProyectoId">
+        <div class="modal-body">
+          <div class="form-grid">
+            <div class="form-group form-full">
+              <label for="form_nombre">Nombre de la Iniciativa / Requerimiento *</label>
+              <input type="text" id="form_nombre" required placeholder="Ej: Oficio Judicial Portal Empleo / Monotributo Social">
+            </div>
+
+            <div class="form-group">
+              <label for="form_tipo">Tipo de Iniciativa</label>
+              <select id="form_tipo">
+                <option value="Desarrollo">Desarrollo</option>
+                <option value="Cumplimiento Normativo">Cumplimiento Normativo (Oficio / Auditoría)</option>
+                <option value="Contratación">Contratación</option>
+                <option value="Licitación">Licitación</option>
+                <option value="Infraestructura">Infraestructura</option>
+                <option value="General">General</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="form_area">Área Solicitante / Destino</label>
+              <input type="text" id="form_area" placeholder="Ej: Empleo, Trabajo, Educación, INET">
+            </div>
+
+            <div class="form-group">
+              <label for="form_expediente">N° de Expediente / Oficio / Nota</label>
+              <input type="text" id="form_expediente" placeholder="Ej: EX-2026-85093998 / OJ-2026-85095078">
+            </div>
+
+            <div class="form-group">
+              <label for="form_fecha">Fecha de Ingreso</label>
+              <input type="date" id="form_fecha">
+            </div>
+
+            <div class="form-group">
+              <label for="form_fechaLimite">Fecha Límite / Vencimiento (Plazo)</label>
+              <input type="date" id="form_fechaLimite">
+            </div>
+
+            <div class="form-group">
+              <label for="form_prioridad">Prioridad</label>
+              <select id="form_prioridad">
+                <option value="Alta">Alta</option>
+                <option value="Media" selected>Media</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="form_complejidad">Complejidad Técnica / Funcional</label>
+              <select id="form_complejidad">
+                <option value="Muy Alta">Muy Alta</option>
+                <option value="Alta">Alta</option>
+                <option value="Media" selected>Media</option>
+                <option value="Baja">Baja</option>
+              </select>
+            </div>
+
+            <div class="form-group form-full" style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:6px; padding:10px 14px; margin-top:2px; margin-bottom:4px;">
+              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-weight:600; color:#6b21a8; font-size:13px;">
+                <input type="checkbox" id="form_destacadoDirector" style="width:17px; height:17px; cursor:pointer; accent-color:#8b5cf6;">
+                <span>👔 Marcar como tema prioritario para tratar con el Director</span>
+              </label>
+            </div>
+
+            <div class="form-group form-full">
+              <label for="form_estado">Estado Actual</label>
+              <select id="form_estado">
+                <option value="Backlog / Pendiente de Priorización">Backlog / Pendiente de Priorización</option>
+                <option value="En Relevamiento y Análisis" selected>En Relevamiento y Análisis</option>
+                <option value="En Desarrollo">En Desarrollo</option>
+                <option value="En Testing / Validación">En Testing / Validación</option>
+                <option value="Listo para Producción">Listo para Producción</option>
+                <option value="En Proceso de Contratación / Licitación">En Proceso de Contratación / Licitación</option>
+                <option value="Finalizado / Entregado">Finalizado / Entregado</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label for="form_solicitante">Solicitante / Juzgado / Organismo</label>
+              <input type="text" id="form_solicitante" placeholder="Ej: Subsecretaría de Gestión Administrativa / UAI">
+            </div>
+
+            <div class="form-group">
+              <label for="form_responsable">Responsable Asignado</label>
+              <input type="text" id="form_responsable" placeholder="Ej: Juan Pablo Vidal / Laura Nicolas">
+            </div>
+
+            <div class="form-group">
+              <label for="form_dependencias">Dependencias / Sistemas Vinculados</label>
+              <input type="text" id="form_dependencias" placeholder="Ej: Portal Empleo, ARSAT, ANSES">
+            </div>
+
+            <div class="form-group">
+              <label for="form_riesgos">Riesgos Identificados</label>
+              <input type="text" id="form_riesgos" placeholder="Ej: Plazos judiciales perentorios">
+            </div>
+
+            <div class="form-group form-full">
+              <label for="form_proximoHito">Próximo Hito Clave</label>
+              <input type="text" id="form_proximoHito" placeholder="Ej: Consolidación de evidencias, Dictamen técnico">
+            </div>
+
+            <div class="form-group form-full">
+              <label for="form_proximoPaso">Próximo Paso / Acción Inmediata</label>
+              <textarea id="form_proximoPaso" rows="2" placeholder="Acción inmediata a seguir..."></textarea>
+            </div>
+
+            <div class="form-group form-full">
+              <label for="form_tickets">Tickets de Sistemas / Ticketera (opcional, separados por coma)</label>
+              <input type="text" id="form_tickets" placeholder="Ej: #4820, GLPI-1045, INC-9912">
+            </div>
+
+            <div class="form-group form-full">
+              <label for="form_descripcion">Descripción / Alcance del Requerimiento</label>
+              <textarea id="form_descripcion" rows="3" placeholder="Detalle del pedido de información, antecedentes u oficio..."></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalProyecto()">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar Iniciativa</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Pop-Up Tarjeta Kanban / Hitos de Proyecto -->
+  <div class="modal-overlay" id="modalTarjetaKanban" onclick="cerrarModalTarjetaKanbanAlClickAfuera(event)">
+    <div class="modal-content modal-tarjeta-content">
+      <div class="modal-header">
+        <h2 id="modalTarjetaTitulo">📋 Tarjeta de Seguimiento</h2>
+        <button class="btn-icon" onclick="cerrarModalTarjetaKanban()">✕</button>
+      </div>
+      <div class="modal-body" id="modalTarjetaCuerpo" style="padding: 16px 20px;">
+        <!-- Contenido de tarjeta inyectado dinámicamente -->
+      </div>
+      <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalTarjetaKanban()">Cerrar</button>
+        <button type="button" class="btn btn-primary" id="btnEditarDesdeTarjeta" onclick="editarDesdeTarjeta()">✏️ Editar Requerimiento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Contenedor de Notificaciones Toast -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Scripts Modulares -->
+  <script src="js/storage.js"></script>
+  <script src="js/dashboard.js"></script>
+  <script src="js/pmo.js"></script>
+  <script src="js/planner.js"></script>
+  <script src="js/import.js"></script>
+  <script src="js/export.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
