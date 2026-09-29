@@ -473,15 +473,46 @@ function normalizarEstado(estado) {
   return MAPEO_ESTADOS_LEGACY[clave] || estado;
 }
 
+let syncTimeout = null;
+
 function guardar() {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(proyectos));
   } catch (e) {
     console.error("Error al guardar en localStorage:", e);
   }
+
+  // Sincronizar en segundo plano con el Backend si el usuario tiene rol admin o pmo
+  if (typeof window.API !== "undefined" && window.API.isAuthenticated() && window.API.hasRole(['admin', 'pmo'])) {
+    if (syncTimeout) clearTimeout(syncTimeout);
+    syncTimeout = setTimeout(async () => {
+      try {
+        await window.API.Proyectos.batchImport(proyectos);
+        console.log("☁️ Cambios sincronizados con el servidor PostgreSQL.");
+      } catch (err) {
+        console.warn("Aviso de sincronización remota:", err.message);
+      }
+    }, 400);
+  }
 }
 
 async function cargarProyectos() {
+  // 1. Intentar cargar desde la API del servidor PostgreSQL si el usuario está autenticado
+  if (typeof window.API !== "undefined" && window.API.isAuthenticated()) {
+    try {
+      const datosRemotos = await window.API.Proyectos.getAll();
+      if (Array.isArray(datosRemotos) && datosRemotos.length > 0) {
+        proyectos = datosRemotos;
+        asegurarCodigos();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(proyectos));
+        return;
+      }
+    } catch (e) {
+      console.warn("No fue posible cargar desde el servidor, usando caché local:", e.message);
+    }
+  }
+
+  // 2. Caché local en localStorage
   const datosGuardados = localStorage.getItem(STORAGE_KEY);
   if (datosGuardados) {
     try {
@@ -495,22 +526,7 @@ async function cargarProyectos() {
     }
   }
 
-  // Intentar cargar desde data/proyectos.json
-  try {
-    const res = await fetch("data/proyectos.json");
-    if (res.ok) {
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        proyectos = data;
-        asegurarCodigos();
-        guardar();
-        return;
-      }
-    }
-  } catch (e) {
-    // Fallback local
-  }
-
+  // 3. Fallback a proyectos por defecto
   proyectos = JSON.parse(JSON.stringify(PROYECTOS_DEFAULT));
   asegurarCodigos();
   guardar();

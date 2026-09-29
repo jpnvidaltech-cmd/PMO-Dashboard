@@ -1,6 +1,10 @@
 // js/import.js - Importación Inteligente de Proyectos y Requerimientos de Copilot
 
 function abrirModalImportar() {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para importar iniciativas.");
+    return;
+  }
   const modal = document.getElementById("modalImportar");
   if (modal) {
     document.getElementById("copilotJsonInput").value = "";
@@ -14,6 +18,10 @@ function cerrarModalImportar() {
 }
 
 function procesarImportacionCopilot() {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para importar iniciativas.");
+    return;
+  }
   const rawText = document.getElementById("copilotJsonInput").value.trim();
   if (!rawText) {
     alert("Por favor pega la respuesta o JSON de Copilot.");

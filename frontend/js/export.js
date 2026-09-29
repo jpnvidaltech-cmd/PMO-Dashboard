@@ -135,6 +135,11 @@ function backupJSON() {
 }
 
 function restaurarJSON(event) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para restaurar copias de seguridad.");
+    event.target.value = "";
+    return;
+  }
   const file = event.target.files[0];
   if (!file) return;
 

@@ -148,6 +148,7 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
             <input 
               type="checkbox" 
               ${hitos[f.key] ? 'checked' : ''} 
+              ${(typeof window.API !== 'undefined' && !window.API.hasRole(['admin', 'pmo'])) ? 'disabled' : ''}
               onchange="actualizarHito(${indexMaster}, '${f.key}', this.checked, ${esModal})"
             />
             <span class="custom-check"></span>
@@ -169,14 +170,14 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
         <div class="planner-tickets-section">
           <div class="planner-tickets-header">
             <span class="planner-tickets-title">🎫 Tickets (${(Array.isArray(p.tickets) ? p.tickets : []).length})</span>
-            <button type="button" class="btn-add-ticket-trigger" onclick="mostrarInputTicket(${indexMaster}, ${esModal})" title="Vincular nuevo ticket">+ Ticket</button>
+            <button type="button" class="btn-add-ticket-trigger rbac-write" onclick="mostrarInputTicket(${indexMaster}, ${esModal})" title="Vincular nuevo ticket">+ Ticket</button>
           </div>
           <div class="planner-tickets-list" id="ticketsList-${esModal ? 'modal' : indexMaster}">
             ${(Array.isArray(p.tickets) && p.tickets.length > 0)
               ? p.tickets.map((t, tIdx) => `
                   <span class="ticket-chip">
                     🎫 ${t}
-                    <button type="button" class="btn-remove-ticket" title="Quitar ticket" onclick="eliminarTicket(${indexMaster}, ${tIdx}, ${esModal})">&times;</button>
+                    <button type="button" class="btn-remove-ticket rbac-write" title="Quitar ticket" onclick="eliminarTicket(${indexMaster}, ${tIdx}, ${esModal})">&times;</button>
                   </span>
                 `).join('')
               : '<span class="tickets-empty-text">Sin tickets vinculados</span>'
@@ -205,6 +206,13 @@ function cambiarFiltroPlannerTipo(val) {
 }
 
 function actualizarHito(indexProyecto, fase, valor, desdeModal = false) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Modo solo lectura: No tienes permisos para modificar hitos.", "error");
+    }
+    renderPlanner();
+    return;
+  }
   if (indexProyecto === -1 || !proyectos[indexProyecto]) return;
 
   if (!proyectos[indexProyecto].hitos) {
@@ -267,6 +275,12 @@ function refrescarTarjeta(indexMaster, esModal) {
 }
 
 function guardarNuevoTicket(indexMaster, esModal) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Acceso denegado: Su rol es de solo lectura.", "error");
+    }
+    return;
+  }
   if (indexMaster === -1 || !proyectos[indexMaster]) return;
 
   const inputId = `ticketInput-${esModal ? 'modal' : indexMaster}`;
@@ -298,6 +312,12 @@ function guardarNuevoTicket(indexMaster, esModal) {
 }
 
 function eliminarTicket(indexMaster, ticketIndex, esModal) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Acceso denegado: Su rol es de solo lectura.", "error");
+    }
+    return;
+  }
   if (indexMaster === -1 || !proyectos[indexMaster] || !Array.isArray(proyectos[indexMaster].tickets)) return;
 
   const ticketEliminado = proyectos[indexMaster].tickets[ticketIndex];

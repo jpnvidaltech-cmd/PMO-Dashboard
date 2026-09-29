@@ -1,0 +1,72 @@
+# docker/docker-compose.yml - Despliegue desde la carpeta docker/
+version: '3.8'
+
+services:
+  # 1. Base de Datos Relacional PostgreSQL 16
+  db:
+    image: postgres:16-alpine
+    container_name: dashmch_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-dashmch_db}
+      POSTGRES_USER: ${DB_USER:-dashmch_user}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-dashmch_secure_pass}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ../database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    ports:
+      - "${DB_PORT_HOST:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-dashmch_user} -d ${DB_NAME:-dashmch_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - dashmch_net
+
+  # 2. Backend API REST en Node.js / Express
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: dashmch_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PORT: 3000
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: ${DB_NAME:-dashmch_db}
+      DB_USER: ${DB_USER:-dashmch_user}
+      DB_PASSWORD: ${DB_PASSWORD:-dashmch_secure_pass}
+      JWT_SECRET: ${JWT_SECRET:-super_secret_dashmch_jwt_key_2026_change_in_production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+    volumes:
+      - ../database/seed_proyectos.json:/database/seed_proyectos.json:ro
+    networks:
+      - dashmch_net
+
+  # 3. Frontend Web + Nginx Reverse Proxy
+  frontend:
+    image: nginx:alpine
+    container_name: dashmch_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${HTTP_PORT:-80}:80"
+    volumes:
+      - ../frontend:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    networks:
+      - dashmch_net
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  dashmch_net:
+    driver: bridge

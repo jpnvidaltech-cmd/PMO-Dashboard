@@ -196,8 +196,8 @@ function renderFilasTabla(proyectosFiltrados) {
         </td>
         <td class="col-acciones">
           <button class="btn-icon btn-kanban" title="Ver Tarjeta Kanban / Hitos" onclick="abrirModalTarjetaKanban('${p.id || p.proyecto}')">📋</button>
-          <button class="btn-icon" title="Editar proyecto" onclick="editarProyecto('${p.id || p.proyecto}')">✏️</button>
-          <button class="btn-icon btn-danger" title="Eliminar proyecto" onclick="eliminarProyecto('${p.id || p.proyecto}')">🗑️</button>
+          <button class="btn-icon rbac-write" title="Editar proyecto" onclick="editarProyecto('${p.id || p.proyecto}')">✏️</button>
+          <button class="btn-icon btn-danger rbac-write" title="Eliminar proyecto" onclick="eliminarProyecto('${p.id || p.proyecto}')">🗑️</button>
         </td>
       </tr>
     `;
@@ -663,7 +663,7 @@ function renderPMO(forzarReconstruccion = false) {
           <h2>Matriz PMO de Proyectos (${proyectos.length} Iniciativas)</h2>
           <p class="text-muted">Cartera integral: Desarrollos, Contrataciones, Infraestructura y Oficios / Auditorías.</p>
         </div>
-        <button class="btn btn-primary" onclick="abrirModalProyecto()">
+        <button class="btn btn-primary rbac-write" onclick="abrirModalProyecto()">
           + Nuevo Proyecto / Solicitud
         </button>
       </div>
@@ -894,6 +894,10 @@ function editarDesdeTarjeta() {
 
 // Modal para agregar o editar proyecto
 function abrirModalProyecto(proyectoId = null) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para crear o modificar iniciativas.");
+    return;
+  }
   const modal = document.getElementById("modalProyecto");
   const form = document.getElementById("formProyecto");
   if (!modal || !form) return;
@@ -944,6 +948,10 @@ function cerrarModalProyecto() {
 
 function guardarProyectoDesdeModal(e) {
   e.preventDefault();
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para crear o modificar iniciativas.");
+    return;
+  }
   const idExistente = document.getElementById("modalProyectoId").value;
   const nombre = document.getElementById("form_nombre").value.trim();
 
@@ -1000,16 +1008,30 @@ function guardarProyectoDesdeModal(e) {
 }
 
 function editarProyecto(id) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para editar iniciativas.");
+    return;
+  }
   abrirModalProyecto(id);
 }
 
 function eliminarProyecto(id) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para eliminar iniciativas.");
+    return;
+  }
   const p = proyectos.find(item => item.id === id || item.proyecto === id || item.codigo === id);
   const nombre = p ? p.proyecto : "este proyecto";
+  const projId = p ? p.id : id;
 
   if (confirm(`¿Estás seguro de que deseas eliminar "${nombre}"?`)) {
     proyectos = proyectos.filter(item => item.id !== id && item.proyecto !== id && item.codigo !== id);
     guardar();
+
+    if (typeof window.API !== "undefined" && window.API.isAuthenticated() && window.API.hasRole(['admin', 'pmo'])) {
+      window.API.Proyectos.delete(projId).catch(err => console.warn("Error eliminando en servidor:", err));
+    }
+
     mostrarToast("Iniciativa eliminada.", "info");
     renderPMO(true);
     renderDashboard();

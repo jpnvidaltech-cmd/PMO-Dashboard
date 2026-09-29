@@ -26,7 +26,7 @@
 
     <div class="header-actions">
       <!-- Botón Destacado de Copilot -->
-      <button class="btn btn-copilot" onclick="abrirModalImportar()">
+      <button class="btn btn-copilot rbac-write" onclick="abrirModalImportar()">
         ✨ Importar de Copilot
       </button>
 
@@ -38,10 +38,13 @@
         💾 Backup
       </button>
 
-      <label class="btn btn-outline" style="cursor: pointer;" title="Restaurar backup previo">
+      <label class="btn btn-outline rbac-write" style="cursor: pointer;" title="Restaurar backup previo">
         📂 Restaurar
         <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
       </label>
+
+      <!-- Widget de Usuario y Control de Sesión RBAC -->
+      <div id="headerUserWidget" class="header-user-widget"></div>
     </div>
   </header>
 
@@ -247,7 +250,130 @@
       </div>
       <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
         <button type="button" class="btn btn-outline" onclick="cerrarModalTarjetaKanban()">Cerrar</button>
-        <button type="button" class="btn btn-primary" id="btnEditarDesdeTarjeta" onclick="editarDesdeTarjeta()">✏️ Editar Requerimiento</button>
+        <button type="button" class="btn btn-primary rbac-write" id="btnEditarDesdeTarjeta" onclick="editarDesdeTarjeta()">✏️ Editar Requerimiento</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Acceso Corporativo / Inicio de Sesión -->
+  <div class="modal-overlay" id="modalLogin">
+    <div class="modal-content modal-login-box">
+      <div class="modal-header">
+        <div>
+          <h2>🔐 Acceso Corporativo</h2>
+          <small class="text-muted">PMO Manager Server • Servidor Seguro</small>
+        </div>
+      </div>
+      <form id="formLogin" onsubmit="procesarLogin(event)">
+        <div class="modal-body" style="padding: 20px 24px;">
+          <div id="loginErrorMsg" class="alert-error-box" style="display: none;"></div>
+
+          <div class="form-group" style="margin-bottom: 14px;">
+            <label for="loginUsername">Usuario o Correo Electrónico</label>
+            <input type="text" id="loginUsername" placeholder="ej: admin o pmo" required autocomplete="username">
+          </div>
+
+          <div class="form-group" style="margin-bottom: 18px;">
+            <label for="loginPassword">Contraseña</label>
+            <input type="password" id="loginPassword" placeholder="••••••••" required autocomplete="current-password">
+          </div>
+
+          <!-- Botones de Acceso Rápido Demo -->
+          <div class="demo-login-helpers">
+            <span style="font-size: 11px; color: var(--text-muted); font-weight: 600;">Accesos de prueba rápidos:</span>
+            <div class="demo-buttons-row">
+              <button type="button" class="btn-demo-chip" onclick="rellenarLoginDemo('admin', 'admin123')">
+                👤 Admin
+              </button>
+              <button type="button" class="btn-demo-chip" onclick="rellenarLoginDemo('pmo', 'pmo123')">
+                📋 PMO
+              </button>
+              <button type="button" class="btn-demo-chip" onclick="rellenarLoginDemo('lector', 'lector123')">
+                👁️ Lector
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="display: flex; justify-content: flex-end; gap: 10px;">
+          <button type="submit" class="btn btn-primary" id="btnLoginSubmit" style="width: 100%;">
+            Ingresar al Sistema
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: Gestión de Cuentas y Accesos RBAC (Solo Administrador) -->
+  <div class="modal-overlay" id="modalAdminUsuarios">
+    <div class="modal-content modal-admin-users">
+      <div class="modal-header">
+        <div>
+          <h2>👥 Administración de Usuarios y Roles</h2>
+          <small class="text-muted">Gestión corporativa de accesos y seguridad RBAC</small>
+        </div>
+        <button class="btn-icon" onclick="cerrarModalAdminUsuarios()">✕</button>
+      </div>
+
+      <div class="modal-body" style="padding: 20px;">
+        <!-- Formulario de Creación de Usuario -->
+        <div class="admin-create-box">
+          <h4 style="margin-bottom: 12px; font-size: 14px;">➕ Crear Nueva Cuenta de Usuario</h4>
+          <form id="formNuevoUsuarioAdmin" onsubmit="crearNuevoUsuarioAdmin(event)" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end;">
+            <div class="form-group">
+              <label for="adminNewUsername">Usuario</label>
+              <input type="text" id="adminNewUsername" placeholder="ej: jvidal" required>
+            </div>
+            <div class="form-group">
+              <label for="adminNewEmail">Correo</label>
+              <input type="email" id="adminNewEmail" placeholder="ej: jvidal@empresa.com" required>
+            </div>
+            <div class="form-group">
+              <label for="adminNewNombre">Nombre Completo</label>
+              <input type="text" id="adminNewNombre" placeholder="ej: Juan Vidal" required>
+            </div>
+            <div class="form-group">
+              <label for="adminNewPassword">Contraseña</label>
+              <input type="password" id="adminNewPassword" placeholder="mínimo 6 caracteres" required minlength="6">
+            </div>
+            <div class="form-group">
+              <label for="adminNewRol">Rol Asignado</label>
+              <select id="adminNewRol" required>
+                <option value="lector">Lector (Solo Consulta)</option>
+                <option value="pmo">Gestor PMO (Edición)</option>
+                <option value="admin">Administrador (Total)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <button type="submit" class="btn btn-primary" style="width: 100%;">Crear Cuenta</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Tabla de Usuarios Registrados -->
+        <h4 style="margin: 20px 0 10px 0; font-size: 14px;">📋 Directorio de Usuarios Activos</h4>
+        <div class="table-container" style="max-height: 280px; overflow-y: auto;">
+          <table class="pmo-table" style="font-size: 12px;">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Usuario</th>
+                <th>Correo</th>
+                <th>Rol</th>
+                <th>Estado</th>
+                <th style="text-align: right;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="tablaUsuariosBody">
+              <!-- Cargado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalAdminUsuarios()">Cerrar</button>
       </div>
     </div>
   </div>
@@ -256,7 +382,9 @@
   <div id="toastContainer" class="toast-container"></div>
 
   <!-- Scripts Modulares -->
+  <script src="js/api.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/auth-ui.js"></script>
   <script src="js/dashboard.js"></script>
   <script src="js/pmo.js"></script>
   <script src="js/planner.js"></script>
