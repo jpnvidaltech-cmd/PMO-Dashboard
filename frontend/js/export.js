@@ -28,7 +28,7 @@ function exportarExcel() {
       "Complejidad": p.complejidad || "",
       "Solicitante": p.solicitante || "",
       "Responsable": p.responsable || "",
-      "Dependencias": p.dependencias || "",
+      "Plataformas / Sistemas": p.dependencias || "",
       "Riesgos": p.riesgos || "",
       "Próximo Hito": p.proximoHito || "",
       "Próximo Paso": p.proximoPaso || "",

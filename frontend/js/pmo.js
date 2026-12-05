@@ -5,7 +5,7 @@ let filtroTipo = "todos";
 let filtroArea = "todas";
 let filtrosEstados = null; // null = todos seleccionados, o Array con los estados seleccionados
 let filtroPrioridad = "todas";
-let filtroComplejidad = "todas";
+let filtroPlataforma = "todas";
 let filtroSoloConPlazo = false; // Toggle rápido para ver únicamente iniciativas con fecha límite
 let filtroSoloDirector = false; // Toggle rápido para ver temas a tratar con el Director
 
@@ -22,6 +22,25 @@ function obtenerIconoOrden(col) {
     return direccionOrden === "asc" ? "▲" : "▼";
   }
   return "⇅";
+}
+
+function parsearPlataformas(texto) {
+  if (!texto) return [];
+  return String(texto)
+    .split(",")
+    .map(item => item.trim())
+    .filter(Boolean);
+}
+
+function obtenerPlataformasUnicasGlobales() {
+  const mapa = new Map();
+  (proyectos || []).forEach(p => {
+    parsearPlataformas(p.dependencias).forEach(plat => {
+      const clave = plat.toLowerCase();
+      if (!mapa.has(clave)) mapa.set(clave, plat);
+    });
+  });
+  return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
 }
 
 function obtenerProyectosFiltrados() {
@@ -44,11 +63,12 @@ function obtenerProyectosFiltrados() {
     const estadoMatch = filtrosEstados === null || 
       (Array.isArray(filtrosEstados) && filtrosEstados.some(e => e.toLowerCase() === (p.estado || "").toLowerCase()));
     const prioridadMatch = filtroPrioridad === "todas" || (p.prioridad || "").toLowerCase() === filtroPrioridad.toLowerCase();
-    const complejidadMatch = filtroComplejidad === "todas" || (p.complejidad || "").toLowerCase() === filtroComplejidad.toLowerCase();
+    const plataformaMatch = filtroPlataforma === "todas" ||
+      parsearPlataformas(p.dependencias).some(plat => plat.toLowerCase() === filtroPlataforma.toLowerCase());
     const plazoMatch = !filtroSoloConPlazo || Boolean(p.fechaLimite && p.fechaLimite.trim() !== "");
     const directorMatch = !filtroSoloDirector || Boolean(p.destacadoDirector);
 
-    return textoMatch && tipoMatch && areaMatch && estadoMatch && prioridadMatch && complejidadMatch && plazoMatch && directorMatch;
+    return textoMatch && tipoMatch && areaMatch && estadoMatch && prioridadMatch && plataformaMatch && plazoMatch && directorMatch;
   });
 
   // Si el filtro de plazo está activo y el usuario no especificó otro orden manual distinto de ID,
@@ -371,7 +391,7 @@ function hayFiltrosActivosPMO() {
     filtroArea !== "todas" || 
     filtrosEstados !== null || 
     filtroPrioridad !== "todas" || 
-    filtroComplejidad !== "todas" ||
+    filtroPlataforma !== "todas" ||
     filtroSoloConPlazo ||
     filtroSoloDirector
   );
@@ -445,7 +465,7 @@ function limpiarFiltrosPMO() {
   filtroArea = "todas";
   filtrosEstados = null;
   filtroPrioridad = "todas";
-  filtroComplejidad = "todas";
+  filtroPlataforma = "todas";
   filtroSoloConPlazo = false;
   filtroSoloDirector = false;
   paginaActual = 1;
@@ -739,12 +759,9 @@ function renderPMO(forzarReconstruccion = false) {
             <option value="baja" ${filtroPrioridad === 'baja' ? 'selected' : ''}>Baja</option>
           </select>
 
-          <select onchange="cambiarFiltroComplejidad(this.value)" aria-label="Filtrar por Complejidad">
-            <option value="todas" ${filtroComplejidad === 'todas' ? 'selected' : ''}>Complejidad</option>
-            <option value="muy alta" ${filtroComplejidad === 'muy alta' ? 'selected' : ''}>Muy Alta</option>
-            <option value="alta" ${filtroComplejidad === 'alta' ? 'selected' : ''}>Alta</option>
-            <option value="media" ${filtroComplejidad === 'media' ? 'selected' : ''}>Media</option>
-            <option value="baja" ${filtroComplejidad === 'baja' ? 'selected' : ''}>Baja</option>
+          <select onchange="cambiarFiltroPlataforma(this.value)" aria-label="Filtrar por Plataforma / Sistema">
+            <option value="todas" ${filtroPlataforma === 'todas' ? 'selected' : ''}>Plataforma: Todas</option>
+            ${obtenerPlataformasUnicasGlobales().map(plat => `<option value="${plat.replace(/"/g, '&quot;')}" ${filtroPlataforma.toLowerCase() === plat.toLowerCase() ? 'selected' : ''}>${plat}</option>`).join('')}
           </select>
         </div>
 
@@ -857,8 +874,8 @@ function cambiarFiltroPrioridad(val) {
   actualizarFilasPMO();
 }
 
-function cambiarFiltroComplejidad(val) {
-  filtroComplejidad = val;
+function cambiarFiltroPlataforma(val) {
+  filtroPlataforma = val;
   paginaActual = 1;
   actualizarFilasPMO();
 }
@@ -943,6 +960,80 @@ function renderizarTicketsPreviewModal(ticketsArr) {
   `).join('');
 }
 
+let plataformasModalActuales = [];
+
+function renderizarPlataformasModal(soloLectura) {
+  const chipsContainer = document.getElementById("formDependenciasChips");
+  const hiddenInput = document.getElementById("form_dependencias");
+  const inputWrap = document.getElementById("formDependenciasInputWrap");
+  if (hiddenInput) hiddenInput.value = plataformasModalActuales.join(", ");
+  if (inputWrap) inputWrap.style.display = soloLectura ? "none" : "flex";
+  if (!chipsContainer) return;
+
+  if (plataformasModalActuales.length === 0) {
+    chipsContainer.innerHTML = `<span class="text-muted" style="font-size:12px;">Sin plataformas vinculadas</span>`;
+    return;
+  }
+
+  chipsContainer.innerHTML = plataformasModalActuales.map((plat, idx) => {
+    const safePlat = plat.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    return `
+      <span class="ficha-platform-chip">
+        <span>${safePlat}</span>
+        ${!soloLectura ? `<button type="button" class="btn-remove-chip" onclick="eliminarPlataformaModal(${idx})" title="Quitar plataforma">&times;</button>` : ''}
+      </span>
+    `;
+  }).join("");
+}
+
+function agregarPlataformasTextoModal(texto) {
+  const nuevas = parsearPlataformas(texto);
+  if (nuevas.length === 0) return;
+  nuevas.forEach(item => {
+    if (!plataformasModalActuales.some(p => p.toLowerCase() === item.toLowerCase())) {
+      plataformasModalActuales.push(item);
+    }
+  });
+  const form = document.getElementById("formProyecto");
+  const soloLectura = form && form.dataset.readonly === "true";
+  renderizarPlataformasModal(soloLectura);
+}
+
+function agregarPlataformaDesdeInputModal() {
+  const adder = document.getElementById("formDependenciasAdder");
+  if (!adder) return;
+  const val = adder.value.trim();
+  if (!val) return;
+  agregarPlataformasTextoModal(val);
+  adder.value = "";
+  adder.focus();
+}
+
+function manejarTeclaPlataformaModal(e) {
+  if (e.key === "Enter" || e.key === ",") {
+    e.preventDefault();
+    agregarPlataformaDesdeInputModal();
+  }
+}
+
+function manejarCambioPlataformaDatalist(inputEl) {
+  if (!inputEl) return;
+  const val = inputEl.value.trim();
+  if (!val) return;
+  const existentes = obtenerPlataformasUnicasGlobales();
+  if (existentes.some(p => p.toLowerCase() === val.toLowerCase())) {
+    agregarPlataformasTextoModal(val);
+    inputEl.value = "";
+  }
+}
+
+function eliminarPlataformaModal(idx) {
+  plataformasModalActuales.splice(idx, 1);
+  const form = document.getElementById("formProyecto");
+  const soloLectura = form && form.dataset.readonly === "true";
+  renderizarPlataformasModal(soloLectura);
+}
+
 function aplicarModoFichaModal(soloLectura) {
   const form = document.getElementById("formProyecto");
   if (!form) return;
@@ -952,6 +1043,8 @@ function aplicarModoFichaModal(soloLectura) {
     if (el.type === "hidden") return;
     el.disabled = soloLectura;
   });
+
+  renderizarPlataformasModal(soloLectura);
 
   const modoBadge = document.getElementById("modalProyectoModoBadge");
   if (modoBadge) {
@@ -1018,6 +1111,16 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
     const areasUnicas = [...new Set(proyectos.map(item => (item.area || "").trim()).filter(Boolean))].sort();
     datalistAreas.innerHTML = areasUnicas.map(a => `<option value="${a.replace(/"/g, '&quot;')}"></option>`).join("");
   }
+  const datalistPlataformas = document.getElementById("listaPlataformasSugeridas");
+  if (datalistPlataformas) {
+    datalistPlataformas.innerHTML = obtenerPlataformasUnicasGlobales()
+      .map(plat => `<option value="${plat.replace(/"/g, '&quot;')}"></option>`)
+      .join("");
+  }
+  plataformasModalActuales = [];
+  if (document.getElementById("formDependenciasAdder")) document.getElementById("formDependenciasAdder").value = "";
+  renderizarPlataformasModal(soloLectura);
+
   if (document.getElementById("form_tickets")) document.getElementById("form_tickets").value = "";
   renderizarTicketsPreviewModal([]);
   sincronizarDirectorPillUI(false, soloLectura);
@@ -1045,7 +1148,8 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
       sincronizarDirectorPillUI(Boolean(p.destacadoDirector), soloLectura);
       document.getElementById("form_solicitante").value = p.solicitante || "";
       document.getElementById("form_responsable").value = p.responsable || "";
-      document.getElementById("form_dependencias").value = p.dependencias || "";
+      plataformasModalActuales = parsearPlataformas(p.dependencias);
+      renderizarPlataformasModal(soloLectura);
       document.getElementById("form_riesgos").value = p.riesgos || "";
       document.getElementById("form_proximoHito").value = p.proximoHito || "";
       if (document.getElementById("form_proximoPaso")) document.getElementById("form_proximoPaso").value = p.proximoPaso || "";
@@ -1083,6 +1187,13 @@ function guardarProyectoDesdeModal(e) {
   if (!nombre) {
     alert("El nombre del proyecto es obligatorio.");
     return;
+  }
+
+  // Si el usuario escribió una plataforma y no apretó Enter antes de guardar, incorporarla automáticamente
+  const adderPlat = document.getElementById("formDependenciasAdder");
+  if (adderPlat && adderPlat.value.trim()) {
+    agregarPlataformasTextoModal(adderPlat.value);
+    adderPlat.value = "";
   }
 
   const datos = {

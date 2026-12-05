@@ -151,7 +151,7 @@ function copiarPromptCopilot() {
   "complejidad": "Muy Alta | Alta | Media | Baja",
   "solicitante": "Nombre o área/juzgado que solicita",
   "responsable": "Responsable asignado o equipo técnico",
-  "dependencias": "Sistemas o áreas vinculadas",
+  "dependencias": "Plataformas o sistemas vinculados separados por coma (ej: Portal Empleo, ARSAT) o vacío si no aplica",
   "riesgos": "Riesgos de plazo o técnicos",
   "proximoHito": "Próxima meta formal",
   "proximoPaso": "Acción inmediata a seguir",
