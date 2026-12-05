@@ -175,7 +175,10 @@ function renderFilasTabla(proyectosFiltrados) {
         <td>
           <div class="pmo-init-title" title="${(p.proyecto || '').replace(/"/g, '&quot;')}">${p.proyecto || 'Sin Nombre'}</div>
           <div class="pmo-init-meta">
-            <span>${p.area || 'General'}</span>
+            <span class="badge-area-pill">
+              <span class="material-symbols-outlined">apartment</span>
+              <span>${p.area || 'General'}</span>
+            </span>
             ${p.expediente ? `<span class="pmo-meta-sep">•</span><span class="pmo-meta-exp">${p.expediente}</span>` : ''}
             ${p.fechaLimite ? `<span class="pmo-meta-sep">•</span>${calcularBadgePlazo(p.fechaLimite)}` : ''}
             ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${p.riesgos.replace(/"/g, '&quot;')}"><span class="material-symbols-outlined">warning</span>Riesgo</span>` : ''}
