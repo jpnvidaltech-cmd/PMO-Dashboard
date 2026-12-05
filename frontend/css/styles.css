@@ -2013,3 +2013,21 @@ body.role-lector input[type="checkbox"] {
 [data-theme="dark"] .text-muted {
   color: #94a3b8 !important;
 }
+
+/* Contraste suave y legible para textos rojos y azules en Modo Oscuro */
+[data-theme="dark"] small[style*="#b91c1c"],
+[data-theme="dark"] .kpi-value[style*="#dc2626"] {
+  color: #fca5a5 !important;
+}
+
+[data-theme="dark"] .badge[style*="#b91c1c"] {
+  background: rgba(239, 68, 68, 0.2) !important;
+  color: #fca5a5 !important;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+}
+
+[data-theme="dark"] small[style*="#2563eb"],
+[data-theme="dark"] span[style*="#2563eb"],
+[data-theme="dark"] div[style*="#1d4ed8"] {
+  color: #93c5fd !important;
+}
