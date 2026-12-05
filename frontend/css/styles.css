@@ -1822,13 +1822,27 @@ body.role-lector input[type="checkbox"] {
   background: #192336;
 }
 
+[data-theme="dark"] .data-table tbody tr[style*="#f8fafc"] {
+  background-color: #151e2e !important;
+}
+
+[data-theme="dark"] .data-table tbody tr[style*="#f8fafc"]:hover {
+  background-color: #1d283d !important;
+}
+
+[data-theme="dark"] .data-table tbody tr.row-director,
 [data-theme="dark"] .data-table tbody tr.row-director-focus,
 [data-theme="dark"] .row-director-focus {
-  background: rgba(59, 130, 246, 0.12) !important;
+  background: rgba(59, 130, 246, 0.14) !important;
+}
+
+[data-theme="dark"] .data-table tbody tr.row-director:hover {
+  background: rgba(59, 130, 246, 0.22) !important;
 }
 
 /* Filtros, Buscadores, Botones de Barra y Paginación */
 [data-theme="dark"] .filters-bar,
+[data-theme="dark"] .pmo-table-footer,
 [data-theme="dark"] .pagination-bar,
 [data-theme="dark"] .admin-create-box,
 [data-theme="dark"] .next-step-box,
