@@ -128,7 +128,7 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
           ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600; margin-bottom:4px;">📁 ${p.expediente}</div>` : ''}
           <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
             <span class="badge badge-tipo">${p.tipo || 'General'}</span>
-            <span class="badge badge-area">${p.area || 'General'}</span>
+            <span class="badge badge-area ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">${p.area || 'General'}</span>
             <span class="badge badge-${(p.prioridad || 'media').toLowerCase()}">${p.prioridad || 'Media'}</span>
             <span class="badge badge-comp-${compClass}">${p.complejidad || '-'}</span>
             ${p.fechaLimite ? `<span class="badge badge-alta" style="background:#fee2e2; color:#b91c1c;">⏰ Vence: ${p.fechaLimite}</span>` : ''}

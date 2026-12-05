@@ -175,7 +175,7 @@ function renderFilasTabla(proyectosFiltrados) {
         <td>
           <div class="pmo-init-title" title="${(p.proyecto || '').replace(/"/g, '&quot;')}">${p.proyecto || 'Sin Nombre'}</div>
           <div class="pmo-init-meta">
-            <span class="badge-area-pill">
+            <span class="badge-area-pill ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">
               <span class="material-symbols-outlined">apartment</span>
               <span>${p.area || 'General'}</span>
             </span>
@@ -1004,7 +1004,16 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
   const areaBadge = document.getElementById("modalProyectoAreaBadge");
   const areaTxt = document.getElementById("modalProyectoAreaTexto");
   if (codBadge) codBadge.textContent = "NUEVO";
-  if (areaBadge) areaBadge.style.display = "none";
+  if (areaBadge) {
+    areaBadge.style.display = "none";
+    areaBadge.className = "badge-area-pill";
+  }
+
+  const datalistAreas = document.getElementById("listaAreasSugeridas");
+  if (datalistAreas && Array.isArray(proyectos)) {
+    const areasUnicas = [...new Set(proyectos.map(item => (item.area || "").trim()).filter(Boolean))].sort();
+    datalistAreas.innerHTML = areasUnicas.map(a => `<option value="${a.replace(/"/g, '&quot;')}"></option>`).join("");
+  }
   if (document.getElementById("form_tickets")) document.getElementById("form_tickets").value = "";
   renderizarTicketsPreviewModal([]);
   sincronizarDirectorPillUI(false, soloLectura);
@@ -1016,6 +1025,7 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
       if (codBadge) codBadge.textContent = p.codigo || "REQ";
       if (areaBadge && areaTxt && p.area) {
         areaTxt.textContent = p.area;
+        areaBadge.className = `badge-area-pill ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}`;
         areaBadge.style.display = "inline-flex";
       }
       document.getElementById("modalProyectoId").value = p.id || p.proyecto;

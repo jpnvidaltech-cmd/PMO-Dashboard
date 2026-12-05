@@ -3337,3 +3337,26 @@ body.role-lector input[type="checkbox"] {
     grid-template-columns: 1fr;
   }
 }
+
+/* ====================================================================
+   PALETA HÍBRIDA DE COLORES POR SECRETARÍA / MINISTERIO / ÁREA
+   ==================================================================== */
+.area-tone-blue { background: rgba(37, 99, 235, 0.1) !important; border-color: rgba(37, 99, 235, 0.28) !important; color: #1d4ed8 !important; }
+.area-tone-emerald { background: rgba(16, 185, 129, 0.1) !important; border-color: rgba(16, 185, 129, 0.3) !important; color: #047857 !important; }
+.area-tone-purple { background: rgba(139, 92, 246, 0.1) !important; border-color: rgba(139, 92, 246, 0.28) !important; color: #6d28d9 !important; }
+.area-tone-indigo { background: rgba(99, 102, 241, 0.11) !important; border-color: rgba(99, 102, 241, 0.3) !important; color: #4338ca !important; }
+.area-tone-amber { background: rgba(245, 158, 11, 0.11) !important; border-color: rgba(245, 158, 11, 0.32) !important; color: #b45309 !important; }
+.area-tone-cyan { background: rgba(6, 182, 212, 0.11) !important; border-color: rgba(6, 182, 212, 0.32) !important; color: #0e7490 !important; }
+.area-tone-rose { background: rgba(225, 29, 72, 0.1) !important; border-color: rgba(225, 29, 72, 0.28) !important; color: #be123c !important; }
+.area-tone-teal { background: rgba(20, 184, 166, 0.11) !important; border-color: rgba(20, 184, 166, 0.3) !important; color: #0f766e !important; }
+.area-tone-slate { background: #f1f5f9 !important; border-color: #cbd5e1 !important; color: #475569 !important; }
+
+[data-theme="dark"] .area-tone-blue { background: rgba(59, 130, 246, 0.16) !important; border-color: rgba(59, 130, 246, 0.35) !important; color: #93c5fd !important; }
+[data-theme="dark"] .area-tone-emerald { background: rgba(16, 185, 129, 0.16) !important; border-color: rgba(52, 211, 153, 0.35) !important; color: #86efac !important; }
+[data-theme="dark"] .area-tone-purple { background: rgba(139, 92, 246, 0.17) !important; border-color: rgba(167, 139, 250, 0.35) !important; color: #c4b5fd !important; }
+[data-theme="dark"] .area-tone-indigo { background: rgba(99, 102, 241, 0.18) !important; border-color: rgba(129, 140, 248, 0.38) !important; color: #a5b4fc !important; }
+[data-theme="dark"] .area-tone-amber { background: rgba(245, 158, 11, 0.16) !important; border-color: rgba(251, 191, 36, 0.35) !important; color: #fcd34d !important; }
+[data-theme="dark"] .area-tone-cyan { background: rgba(6, 182, 212, 0.16) !important; border-color: rgba(34, 211, 238, 0.35) !important; color: #67e8f9 !important; }
+[data-theme="dark"] .area-tone-rose { background: rgba(244, 63, 94, 0.16) !important; border-color: rgba(251, 113, 133, 0.35) !important; color: #fda4af !important; }
+[data-theme="dark"] .area-tone-teal { background: rgba(20, 184, 166, 0.16) !important; border-color: rgba(45, 212, 191, 0.35) !important; color: #5eead4 !important; }
+[data-theme="dark"] .area-tone-slate { background: #1e293b !important; border-color: #334155 !important; color: #cbd5e1 !important; }

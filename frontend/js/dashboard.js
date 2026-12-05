@@ -138,7 +138,7 @@ function renderDashboard() {
                   ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600;">📁 ${p.expediente}</div>` : ''}
                 </td>
                 <td><span class="badge badge-tipo">${p.tipo || ''}</span></td>
-                <td><span class="badge badge-area">${p.area || '-'}</span></td>
+                <td><span class="badge badge-area ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">${p.area || '-'}</span></td>
                 <td>
                   ${p.fechaLimite ? `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:bold;">⏰ ${p.fechaLimite}</span>` : (p.fecha || '-')}
                 </td>

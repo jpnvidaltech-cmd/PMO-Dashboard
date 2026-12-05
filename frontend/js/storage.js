@@ -591,3 +591,44 @@ function obtenerClaseEstado(estado) {
   if (e.includes("finalizado") || e.includes("entregado") || e.includes("respuesta formal")) return "badge-estado-finalizado";
   return "";
 }
+
+const AREA_TONES_PALETTE = [
+  "area-tone-blue",
+  "area-tone-emerald",
+  "area-tone-purple",
+  "area-tone-indigo",
+  "area-tone-amber",
+  "area-tone-cyan",
+  "area-tone-rose",
+  "area-tone-teal"
+];
+
+/**
+ * Retorna una clase CSS de color consistente para cada Secretaría, Ministerio o Área.
+ * Combina reglas semánticas prioritarias con un hash determinístico para áreas nuevas.
+ */
+function obtenerClaseArea(area) {
+  const raw = (area || "General").toString().trim();
+  if (!raw) return "area-tone-slate";
+
+  const norm = raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "");
+
+  if (norm.includes("ministerio")) return "area-tone-indigo";
+  if (norm.includes("trabajo")) return "area-tone-blue";
+  if (norm.includes("empleo")) return "area-tone-emerald";
+  if (norm.includes("educacion") || norm.includes("inet")) return "area-tone-purple";
+  if (norm.includes("auditoria") || norm.includes("legal") || norm.includes("judicial") || norm.includes("extern")) return "area-tone-rose";
+  if (norm.includes("infraestructura") || norm.includes("tic") || norm.includes("sistemas") || norm.includes("seguridad")) return "area-tone-cyan";
+  if (norm.includes("administracion") || norm.includes("gestion") || norm.includes("hacienda")) return "area-tone-amber";
+  if (norm === "general") return "area-tone-slate";
+
+  let hash = 0;
+  for (let i = 0; i < norm.length; i++) {
+    hash = ((hash << 5) - hash) + norm.charCodeAt(i);
+    hash |= 0;
+  }
+  return AREA_TONES_PALETTE[Math.abs(hash) % AREA_TONES_PALETTE.length];
+}
