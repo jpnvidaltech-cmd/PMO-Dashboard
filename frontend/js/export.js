@@ -34,7 +34,7 @@ function exportarExcel() {
       "Próximo Paso": p.proximoPaso || "",
       "Tickets Sistemas": Array.isArray(p.tickets) ? p.tickets.join(", ") : (p.tickets || ""),
       "Tema Director": p.destacadoDirector ? "Sí" : "No",
-      "Descripción / Alcance": p.descripcion || "",
+      "Descripción / Alcance y Notas": p.descripcion || "",
       "Fase 1": p.hitos && p.hitos.relevamiento ? "Completado" : "Pendiente",
       "Fase 2": p.hitos && p.hitos.funcional ? "Completado" : "Pendiente",
       "Fase 3": p.hitos && p.hitos.desarrollo ? "Completado" : "Pendiente",

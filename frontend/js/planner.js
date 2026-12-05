@@ -212,7 +212,7 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
         </div>
         ${p.proximoHito ? `<div class="next-step-box" style="border-left-color: #10b981;"><strong>Próximo Hito:</strong> ${p.proximoHito}</div>` : ''}
         ${p.proximoPaso ? `<div class="next-step-box"><strong>Próximo Paso:</strong> ${p.proximoPaso}</div>` : ''}
-        ${p.descripcion ? `<div style="font-size:11px; color:#475569; background:#f8fafc; padding:6px 8px; border-radius:4px; margin-top:6px;">ℹ️ <strong>Alcance:</strong> ${p.descripcion}</div>` : ''}
+        ${p.descripcion ? `<div style="font-size:11px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:6px 8px; border-radius:4px; margin-top:6px; white-space:pre-wrap; max-height:110px; overflow-y:auto;">📝 <strong>Notas / Alcance:</strong>\n${p.descripcion}</div>` : ''}
 
         <!-- Sección de Tickets de Sistemas / Ticketera -->
         <div class="planner-tickets-section">
