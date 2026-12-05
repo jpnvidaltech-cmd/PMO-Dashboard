@@ -28,3 +28,7 @@ env/
 # Backups & Temp
 *.tmp
 *.bak
+
+# Local design prototypes & planning assets (no subir al repo)
+design/
+gantt/

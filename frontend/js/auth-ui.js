@@ -41,8 +41,9 @@
     const user = API.getUser();
     if (!user) {
       userContainer.innerHTML = `
-        <button class="btn btn-outline" style="border-color: rgba(255,255,255,0.4); color: white;" onclick="mostrarModalLogin()">
-          🔐 Iniciar Sesión
+        <button class="btn-topbar-neutral" onclick="mostrarModalLogin()">
+          <span class="material-symbols-outlined">login</span>
+          <span>Iniciar Sesión</span>
         </button>
       `;
       aplicarRestriccionesRBAC('lector'); // Por defecto modo lectura si no hay sesión
@@ -50,9 +51,9 @@
     }
 
     const rolLabels = {
-      admin: { label: 'Administrador', class: 'badge-role-admin' },
-      pmo: { label: 'Gestor PMO', class: 'badge-role-pmo' },
-      lector: { label: 'Lector Directivo', class: 'badge-role-lector' },
+      admin: { label: 'ADMIN', class: 'badge-role-admin' },
+      pmo: { label: 'PMO', class: 'badge-role-pmo' },
+      lector: { label: 'LECTOR', class: 'badge-role-lector' },
     };
 
     const rolInfo = rolLabels[user.rol] || { label: user.rol, class: 'badge-role-lector' };
@@ -60,8 +61,9 @@
     let adminButton = '';
     if (user.rol === 'admin') {
       adminButton = `
-        <button class="btn btn-outline btn-sm-header" onclick="abrirModalAdminUsuarios()" title="Gestionar Cuentas y Accesos">
-          👥 Usuarios
+        <button class="btn-topbar-neutral" onclick="abrirModalAdminUsuarios()" title="Gestionar Cuentas y Accesos">
+          <span class="material-symbols-outlined icon-accent">group</span>
+          <span>Usuarios</span>
         </button>
       `;
     }
@@ -75,8 +77,9 @@
         </div>
       </div>
       ${adminButton}
-      <button class="btn btn-outline btn-sm-header btn-logout" onclick="API.Auth.logout()" title="Cerrar Sesión Segura">
-        🚪 Salir
+      <button class="btn-topbar-logout" onclick="API.Auth.logout()" title="Cerrar Sesión Segura">
+        <span class="material-symbols-outlined">logout</span>
+        <span>Salir</span>
       </button>
     `;
 
@@ -195,47 +198,63 @@
 
   async function cargarListaUsuariosAdmin() {
     const tbody = document.getElementById("tablaUsuariosBody");
+    const countPill = document.getElementById("adminUsersCountPill");
     if (!tbody) return;
 
-    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px;">Cargando usuarios...</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px;">Cargando usuarios...</td></tr>`;
 
     try {
       const usuarios = await API.Admin.getUsuarios();
+      if (countPill) countPill.textContent = `${Array.isArray(usuarios) ? usuarios.length : 0} cuentas`;
+
       if (!Array.isArray(usuarios) || usuarios.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; padding: 20px;">No hay usuarios registrados.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px;">No hay usuarios registrados.</td></tr>`;
         return;
       }
 
       const rolChips = {
-        admin: '<span class="badge-role-admin">Admin</span>',
-        pmo: '<span class="badge-role-pmo">PMO</span>',
-        lector: '<span class="badge-role-lector">Lector</span>',
+        admin: '<span class="admin-role-pill badge-role-admin">Admin</span>',
+        pmo: '<span class="admin-role-pill badge-role-pmo">PMO</span>',
+        lector: '<span class="admin-role-pill badge-role-lector">Lector</span>',
       };
 
-      tbody.innerHTML = usuarios.map(u => `
+      tbody.innerHTML = usuarios.map(u => {
+        const inicial = escapeHtml((u.nombre_completo || u.username || 'U').trim().charAt(0).toUpperCase());
+        return `
         <tr>
-          <td><strong>#${u.id}</strong></td>
-          <td>${escapeHtml(u.nombre_completo)}</td>
-          <td><code>${escapeHtml(u.username)}</code></td>
-          <td>${escapeHtml(u.email)}</td>
+          <td><span class="input-mono text-muted">#${u.id}</span></td>
+          <td>
+            <div class="admin-user-cell">
+              <span class="admin-user-avatar">${inicial}</span>
+              <div>
+                <div style="font-weight: 600;">${escapeHtml(u.nombre_completo)}</div>
+                <div class="admin-user-meta">@${escapeHtml(u.username)} • ${escapeHtml(u.email)}</div>
+              </div>
+            </div>
+          </td>
           <td>${rolChips[u.rol] || u.rol}</td>
           <td>
-            <span class="status-indicator ${u.activo ? 'status-active' : 'status-inactive'}">
-              ${u.activo ? 'Activo' : 'Inactivo'}
+            <span class="admin-status-wrap">
+              <span class="admin-status-dot ${u.activo ? 'is-active' : 'is-inactive'}"></span>
+              <span>${u.activo ? 'Activo' : 'Inactivo'}</span>
             </span>
           </td>
           <td style="text-align: right;">
-            <button class="btn btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="cambiarEstadoUsuario(${u.id}, ${!u.activo})">
-              ${u.activo ? 'Desactivar' : 'Activar'}
-            </button>
-            <button class="btn btn-outline" style="padding: 3px 8px; font-size: 11px;" onclick="resetearClaveUsuario(${u.id}, '${escapeHtml(u.username)}')">
-              🔑 Reset Clave
-            </button>
+            <div style="display:inline-flex; gap:6px; align-items:center;">
+              <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px;" onclick="cambiarEstadoUsuario(${u.id}, ${!u.activo})">
+                ${u.activo ? 'Desactivar' : 'Activar'}
+              </button>
+              <button class="btn btn-outline" style="padding: 4px 10px; font-size: 11px; display:inline-flex; align-items:center; gap:4px;" onclick="resetearClaveUsuario(${u.id}, '${escapeHtml(u.username)}')">
+                <span class="material-symbols-outlined" style="font-size:14px;">key</span>
+                <span>Reset</span>
+              </button>
+            </div>
           </td>
         </tr>
-      `).join('');
+      `;
+      }).join('');
     } catch (err) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color: red; text-align:center; padding: 20px;">Error al cargar usuarios: ${err.message}</td></tr>`;
+      tbody.innerHTML = `<tr><td colspan="5" style="color: #fca5a5; text-align:center; padding: 20px;">Error al cargar usuarios: ${err.message}</td></tr>`;
     }
   }
 

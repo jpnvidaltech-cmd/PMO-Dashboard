@@ -7,9 +7,12 @@ function aplicarTema(tema) {
   document.documentElement.setAttribute("data-theme", esOscuro ? "dark" : "light");
   localStorage.setItem(THEME_STORAGE_KEY, esOscuro ? "dark" : "light");
 
+  const iconEl = document.getElementById("themeToggleIcon");
+  const labelEl = document.getElementById("themeToggleLabel");
   const btnTheme = document.getElementById("btnThemeToggle");
+  if (iconEl) iconEl.textContent = esOscuro ? "light_mode" : "dark_mode";
+  if (labelEl) labelEl.textContent = esOscuro ? "Claro" : "Oscuro";
   if (btnTheme) {
-    btnTheme.innerHTML = esOscuro ? "☀️ Claro" : "🌙 Oscuro";
     btnTheme.title = esOscuro ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro";
   }
 

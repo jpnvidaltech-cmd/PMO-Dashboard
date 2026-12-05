@@ -140,7 +140,8 @@ function renderFilasTabla(proyectosFiltrados) {
   if (proyectosFiltrados.length === 0) {
     return `
       <tr>
-        <td colspan="12" style="text-align:center; padding:35px; color:#64748b;">
+        <td colspan="7" style="text-align:center; padding:40px 20px; color:var(--text-muted);">
+          <span class="material-symbols-outlined" style="font-size:32px; display:block; margin-bottom:6px; opacity:0.7;">search_off</span>
           No se encontraron iniciativas con los filtros aplicados.
         </td>
       </tr>
@@ -148,57 +149,66 @@ function renderFilasTabla(proyectosFiltrados) {
   }
 
   return proyectosFiltrados.map((p, index) => {
-    const compClass = (p.complejidad || '').toLowerCase().replace(/\s+/g, '-');
     const esCumplimiento = (p.tipo || '').toLowerCase().includes('cumplimiento') || (p.tipo || '').toLowerCase().includes('oficio');
     const esDirector = Boolean(p.destacadoDirector);
     const codigo = p.codigo || (typeof obtenerCodigoId === 'function' ? obtenerCodigoId(p, index) : 'REQ');
-    const bgStyle = esDirector ? '' : (esCumplimiento ? 'background-color: #f8fafc;' : '');
+    const rowHighlight = esDirector ? 'row-highlight-director' : (esCumplimiento ? 'row-highlight-normativo' : '');
     const idKey = (p.id || p.codigo || p.proyecto || '').replace(/'/g, "\\'");
+    const prioLower = (p.prioridad || 'media').toLowerCase();
+    const dotClass = prioLower === 'alta' ? 'dot-alta' : (prioLower === 'baja' ? 'dot-baja' : 'dot-media');
+    const cantTickets = Array.isArray(p.tickets) ? p.tickets.length : 0;
 
     return `
-      <tr class="${esDirector ? 'row-director' : ''}" style="${bgStyle}">
-        <td class="col-id">
-          <div class="col-id-container">
-            <button 
-              type="button" 
-              class="btn-star-director ${esDirector ? 'active' : ''}" 
-              onclick="toggleDestacadoDirector('${idKey}')" 
+      <tr class="${rowHighlight}">
+        <td>
+          <div class="pmo-id-cell">
+            <button
+              type="button"
+              class="btn-star-ds ${esDirector ? 'active' : ''}"
+              onclick="toggleDestacadoDirector('${idKey}')"
               title="${esDirector ? 'Destacado para reunión con el Director (haz clic para desmarcar)' : 'Marcar para reunión con el Director'}">
-              ${esDirector ? '⭐' : '☆'}
+              <span class="material-symbols-outlined">star</span>
             </button>
-            <span class="badge badge-id">${codigo}</span>
+            <span class="badge-mono-code">${codigo}</span>
           </div>
         </td>
-        <td class="col-proyecto">
-          <strong>${p.proyecto || 'Sin Nombre'}</strong>
-          ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600; margin-top:2px;">📁 Exp: ${p.expediente}</div>` : ''}
-          <div style="display:flex; gap:8px; align-items:center; margin-top:3px; flex-wrap:wrap;">
-            ${p.fecha ? `<span style="font-size:11px; color:#64748b;">📅 ${p.fecha}</span>` : ''}
-            ${calcularBadgePlazo(p.fechaLimite)}
+        <td>
+          <div class="pmo-init-title" title="${(p.proyecto || '').replace(/"/g, '&quot;')}">${p.proyecto || 'Sin Nombre'}</div>
+          <div class="pmo-init-meta">
+            <span>${p.area || 'General'}</span>
+            ${p.expediente ? `<span class="pmo-meta-sep">•</span><span class="pmo-meta-exp">${p.expediente}</span>` : ''}
+            ${p.fechaLimite ? `<span class="pmo-meta-sep">•</span>${calcularBadgePlazo(p.fechaLimite)}` : ''}
+            ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${p.riesgos.replace(/"/g, '&quot;')}"><span class="material-symbols-outlined">warning</span>Riesgo</span>` : ''}
+            ${cantTickets > 0 ? `<span class="pmo-meta-indicator" title="${cantTickets} ticket(s) vinculados"><span class="material-symbols-outlined">confirmation_number</span>${cantTickets}</span>` : ''}
           </div>
-          ${p.descripcion ? `<div style="font-size:11px; color:#64748b; margin-top:3px; line-height:1.3; cursor:help;" title="${p.descripcion.replace(/"/g, '&quot;')}">${p.descripcion.length > 95 ? p.descripcion.substring(0, 95) + '...' : p.descripcion}</div>` : ''}
         </td>
-        <td class="col-area"><span class="badge badge-area">${p.area || '-'}</span></td>
-        <td class="col-tipo"><span class="badge badge-tipo">${p.tipo || 'General'}</span></td>
-        <td class="col-estado"><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></td>
-        <td class="col-prioridad"><span class="badge badge-${(p.prioridad || 'media').toLowerCase()}">${p.prioridad || 'Media'}</span></td>
-        <td class="col-complejidad"><span class="badge badge-comp-${compClass}">${p.complejidad || '-'}</span></td>
-        <td class="col-solicitante"><small>${p.solicitante || '-'}</small></td>
-        <td class="col-responsable"><small><strong>${p.responsable || '-'}</strong></small></td>
-        <td class="col-dep-riesgo">
-          ${p.dependencias ? `<div><small>🔗 <strong>Dep:</strong> ${p.dependencias}</small></div>` : ''}
-          ${p.riesgos ? `<div><small style="color:#b91c1c;">⚠️ <strong>Riesgo:</strong> ${p.riesgos}</small></div>` : ''}
-          ${!p.dependencias && !p.riesgos ? '-' : ''}
+        <td><span class="badge badge-tipo">${p.tipo || 'General'}</span></td>
+        <td><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></td>
+        <td>
+          <span class="pmo-priority-wrap">
+            <span class="pmo-priority-dot ${dotClass}"></span>
+            <span>${p.prioridad || 'Media'}</span>
+          </span>
         </td>
-        <td class="col-hito-paso">
-          ${p.proximoHito ? `<div><small style="color:#2563eb; font-weight:600;">🎯 ${p.proximoHito}</small></div>` : ''}
-          <small class="text-muted">${p.proximoPaso || '-'}</small>
+        <td>
+          <div class="pmo-resp-name" title="${(p.responsable || '').replace(/"/g, '&quot;')}">${p.responsable || '-'}</div>
+          ${p.proximoHito ? `<div class="pmo-resp-hito" title="${p.proximoHito.replace(/"/g, '&quot;')}">🎯 ${p.proximoHito}</div>` : ''}
         </td>
-        <td class="col-acciones">
-          <button class="btn-icon" title="Observar detalle completo (Solo lectura)" onclick="verProyecto('${p.id || p.proyecto}')">👁️</button>
-          <button class="btn-icon btn-kanban" title="Ver Tarjeta Kanban / Hitos" onclick="abrirModalTarjetaKanban('${p.id || p.proyecto}')">📋</button>
-          <button class="btn-icon rbac-write" title="Editar proyecto" onclick="editarProyecto('${p.id || p.proyecto}')">✏️</button>
-          <button class="btn-icon btn-danger rbac-write" title="Eliminar proyecto" onclick="eliminarProyecto('${p.id || p.proyecto}')">🗑️</button>
+        <td style="text-align:right;">
+          <div class="pmo-actions-cell">
+            <button type="button" class="pmo-row-action-btn" title="Observar detalle completo (Solo lectura)" onclick="verProyecto('${idKey}')">
+              <span class="material-symbols-outlined">visibility</span>
+            </button>
+            <button type="button" class="pmo-row-action-btn" title="Tarjeta Kanban / Hitos" onclick="abrirModalTarjetaKanban('${idKey}')">
+              <span class="material-symbols-outlined">view_kanban</span>
+            </button>
+            <button type="button" class="pmo-row-action-btn rbac-write" title="Editar iniciativa" onclick="editarProyecto('${idKey}')">
+              <span class="material-symbols-outlined">edit</span>
+            </button>
+            <button type="button" class="pmo-row-action-btn is-danger rbac-write" title="Eliminar iniciativa" onclick="eliminarProyecto('${idKey}')">
+              <span class="material-symbols-outlined">delete</span>
+            </button>
+          </div>
         </td>
       </tr>
     `;
@@ -382,15 +392,11 @@ function actualizarEstadoBotonPlazoUI() {
   if (!btn) return;
   const conteoConPlazo = proyectos.filter(p => p.fechaLimite && p.fechaLimite.trim() !== "").length;
 
-  if (filtroSoloConPlazo) {
-    btn.classList.add("active");
-    btn.innerHTML = `⏰ Con Plazo <span class="badge-plazo-count">${conteoConPlazo}</span>`;
-    btn.title = "Filtro activo: mostrando solo iniciativas con plazo (haz clic para desactivar)";
-  } else {
-    btn.classList.remove("active");
-    btn.innerHTML = `⏰ Solo con Plazo ${conteoConPlazo > 0 ? `<span class="badge-plazo-count">${conteoConPlazo}</span>` : ''}`;
-    btn.title = "Filtrar para ver únicamente iniciativas con plazo o fecha de vencimiento fijada";
-  }
+  btn.classList.toggle("active", filtroSoloConPlazo);
+  btn.innerHTML = `<span class="material-symbols-outlined">event_upcoming</span><span>${filtroSoloConPlazo ? 'Con Plazo' : 'Solo con Plazo'}</span>${conteoConPlazo > 0 ? `<span class="pill-count">${conteoConPlazo}</span>` : ''}`;
+  btn.title = filtroSoloConPlazo
+    ? "Filtro activo: mostrando solo iniciativas con plazo (haz clic para desactivar)"
+    : "Filtrar para ver únicamente iniciativas con plazo o fecha de vencimiento fijada";
 }
 
 function toggleFiltroSoloDirector() {
@@ -405,15 +411,11 @@ function actualizarEstadoBotonDirectorUI() {
   if (!btn) return;
   const conteoDirector = proyectos.filter(p => Boolean(p.destacadoDirector)).length;
 
-  if (filtroSoloDirector) {
-    btn.classList.add("active");
-    btn.innerHTML = `👔 Temas Director <span class="badge-director-count">${conteoDirector}</span>`;
-    btn.title = "Filtro activo: mostrando solo iniciativas para el Director (haz clic para desactivar)";
-  } else {
-    btn.classList.remove("active");
-    btn.innerHTML = `👔 Temas Director ${conteoDirector > 0 ? `<span class="badge-director-count">${conteoDirector}</span>` : ''}`;
-    btn.title = "Filtrar para ver únicamente iniciativas marcadas para tratar con el Director";
-  }
+  btn.classList.toggle("active", filtroSoloDirector);
+  btn.innerHTML = `<span class="material-symbols-outlined">star</span><span>Temas Director</span>${conteoDirector > 0 ? `<span class="pill-count">${conteoDirector}</span>` : ''}`;
+  btn.title = filtroSoloDirector
+    ? "Filtro activo: mostrando solo iniciativas para el Director (haz clic para desactivar)"
+    : "Filtrar para ver únicamente iniciativas marcadas para tratar con el Director";
 }
 
 function toggleDestacadoDirector(id) {
@@ -658,46 +660,49 @@ function renderPMO(forzarReconstruccion = false) {
   }).join('');
 
   contenedor.innerHTML = `
-    <div class="card">
-      <div class="card-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+    <div class="pmo-wrapper">
+      <!-- 1. Encabezado de Sección -->
+      <div class="pmo-section-header">
         <div>
           <h2>Matriz PMO de Proyectos (${proyectos.length} Iniciativas)</h2>
-          <p class="text-muted">Cartera integral: Desarrollos, Contrataciones, Infraestructura y Oficios / Auditorías.</p>
+          <p>Cartera integral: Desarrollos, Contrataciones, Infraestructura y Oficios / Auditorías.</p>
         </div>
-        <button class="btn btn-primary rbac-write" onclick="abrirModalProyecto()">
-          + Nuevo Proyecto / Solicitud
+        <button class="btn btn-primary rbac-write" style="display:inline-flex; align-items:center; gap:6px;" onclick="abrirModalProyecto()">
+          <span class="material-symbols-outlined" style="font-size:18px;">add</span>
+          <span>Nuevo Proyecto / Solicitud</span>
         </button>
       </div>
 
-      <!-- Barra de Filtros y Búsqueda Multidimensional -->
-      <div class="filters-bar">
-        <div class="search-box">
-          <input 
-            type="text" 
-            id="pmoSearchInput" 
-            placeholder="🔍 Buscar por ID, nombre, área, expediente, solicitante..." 
-            value="${filtroTexto}" 
-            oninput="filtrarPMO(event)"
-          />
-        </div>
+      <!-- 2. Barra de Filtros Modular en 2 Líneas -->
+      <div class="pmo-filters-panel">
+        <div class="pmo-filters-row-1">
+          <div class="pmo-search-wrap">
+            <span class="material-symbols-outlined">search</span>
+            <input
+              type="text"
+              id="pmoSearchInput"
+              placeholder="Buscar por ID, nombre, área, expediente, solicitante..."
+              value="${filtroTexto}"
+              oninput="filtrarPMO(event)"
+            />
+          </div>
 
-        <div class="select-filters">
-          <select onchange="cambiarFiltroArea(this.value)">
+          <select onchange="cambiarFiltroArea(this.value)" aria-label="Filtrar por Área">
             <option value="todas" ${filtroArea === 'todas' ? 'selected' : ''}>Área: Todas</option>
             ${areasUnicas.map(a => `<option value="${a}" ${filtroArea.toLowerCase() === a.toLowerCase() ? 'selected' : ''}>${a}</option>`).join('')}
           </select>
 
-          <select onchange="cambiarFiltroTipo(this.value)">
+          <select onchange="cambiarFiltroTipo(this.value)" aria-label="Filtrar por Tipo">
             <option value="todos" ${filtroTipo === 'todos' ? 'selected' : ''}>Tipo: Todos</option>
             ${tiposUnicos.map(t => `<option value="${t}" ${filtroTipo.toLowerCase() === t.toLowerCase() ? 'selected' : ''}>${t}</option>`).join('')}
           </select>
 
           <!-- Filtro de Selección Múltiple para Estados -->
           <div class="multiselect-wrapper" id="multiselectEstadoWrapper" onclick="event.stopPropagation()">
-            <button 
-              type="button" 
-              class="multiselect-trigger ${filtrosEstados !== null ? 'active-filters' : ''}" 
-              id="multiselectEstadoTrigger" 
+            <button
+              type="button"
+              class="multiselect-trigger ${filtrosEstados !== null ? 'active-filters' : ''}"
+              id="multiselectEstadoTrigger"
               onclick="toggleDropdownEstados(event)"
               title="${obtenerTituloTooltipEstados()}">
               <span id="multiselectEstadoLabel">${obtenerTextoTriggerEstado()}</span>
@@ -711,7 +716,7 @@ function renderPMO(forzarReconstruccion = false) {
                 <button type="button" class="btn-ms-action" onclick="seleccionarTodosEstados(false)">Ninguno</button>
                 <span class="ms-divider">|</span>
                 <button type="button" class="btn-ms-action btn-ms-highlight" onclick="excluirFinalizadosEstados()" title="Ocultar iniciativas finalizadas y ver solo activas">
-                  🚫 Sin Finalizados
+                  Sin Finalizados
                 </button>
               </div>
               <div class="multiselect-items-list" id="multiselectEstadoList">
@@ -720,88 +725,91 @@ function renderPMO(forzarReconstruccion = false) {
             </div>
           </div>
 
-          <select onchange="cambiarFiltroPrioridad(this.value)">
-            <option value="todas" ${filtroPrioridad === 'todas' ? 'selected' : ''}>Prioridad: Todas</option>
+          <select onchange="cambiarFiltroPrioridad(this.value)" aria-label="Filtrar por Prioridad">
+            <option value="todas" ${filtroPrioridad === 'todas' ? 'selected' : ''}>Prioridad</option>
             <option value="alta" ${filtroPrioridad === 'alta' ? 'selected' : ''}>Alta</option>
             <option value="media" ${filtroPrioridad === 'media' ? 'selected' : ''}>Media</option>
             <option value="baja" ${filtroPrioridad === 'baja' ? 'selected' : ''}>Baja</option>
           </select>
 
-          <select onchange="cambiarFiltroComplejidad(this.value)">
-            <option value="todas" ${filtroComplejidad === 'todas' ? 'selected' : ''}>Complejidad: Todas</option>
+          <select onchange="cambiarFiltroComplejidad(this.value)" aria-label="Filtrar por Complejidad">
+            <option value="todas" ${filtroComplejidad === 'todas' ? 'selected' : ''}>Complejidad</option>
             <option value="muy alta" ${filtroComplejidad === 'muy alta' ? 'selected' : ''}>Muy Alta</option>
             <option value="alta" ${filtroComplejidad === 'alta' ? 'selected' : ''}>Alta</option>
             <option value="media" ${filtroComplejidad === 'media' ? 'selected' : ''}>Media</option>
             <option value="baja" ${filtroComplejidad === 'baja' ? 'selected' : ''}>Baja</option>
           </select>
+        </div>
 
-          <!-- Botón Toggle de Foco: Solo con Plazo / Vencimiento -->
-          <button 
-            type="button" 
-            id="pmoBtnTogglePlazo" 
-            class="btn-toggle-plazo ${filtroSoloConPlazo ? 'active' : ''}" 
-            onclick="toggleFiltroSoloConPlazo()" 
-            title="${filtroSoloConPlazo ? 'Filtro activo: mostrando solo iniciativas con plazo (haz clic para desactivar)' : 'Filtrar para ver únicamente iniciativas con plazo o fecha de vencimiento fijada'}">
-            ⏰ ${filtroSoloConPlazo ? 'Con Plazo' : 'Solo con Plazo'} ${conteoConPlazo > 0 ? `<span class="badge-plazo-count">${conteoConPlazo}</span>` : ''}
-          </button>
+        <div class="pmo-filters-row-2">
+          <div class="pmo-focus-pills">
+            <span class="pmo-focus-label">Foco rápido:</span>
+            <button
+              type="button"
+              id="pmoBtnTogglePlazo"
+              class="btn-focus-pill ${filtroSoloConPlazo ? 'active' : ''}"
+              onclick="toggleFiltroSoloConPlazo()"
+              title="${filtroSoloConPlazo ? 'Filtro activo: mostrando solo iniciativas con plazo (haz clic para desactivar)' : 'Filtrar para ver únicamente iniciativas con plazo o fecha de vencimiento fijada'}">
+              <span class="material-symbols-outlined">event_upcoming</span>
+              <span>${filtroSoloConPlazo ? 'Con Plazo' : 'Solo con Plazo'}</span>
+              ${conteoConPlazo > 0 ? `<span class="pill-count">${conteoConPlazo}</span>` : ''}
+            </button>
 
-          <!-- Botón Toggle de Foco: Temas Director -->
-          <button 
-            type="button" 
-            id="pmoBtnToggleDirector" 
-            class="btn-toggle-director ${filtroSoloDirector ? 'active' : ''}" 
-            onclick="toggleFiltroSoloDirector()" 
-            title="${filtroSoloDirector ? 'Filtro activo: mostrando solo iniciativas para el Director (haz clic para desactivar)' : 'Filtrar para ver únicamente iniciativas marcadas para tratar con el Director'}">
-            👔 Temas Director ${conteoDirector > 0 ? `<span class="badge-director-count">${conteoDirector}</span>` : ''}
-          </button>
+            <button
+              type="button"
+              id="pmoBtnToggleDirector"
+              class="btn-focus-pill ${filtroSoloDirector ? 'active' : ''}"
+              onclick="toggleFiltroSoloDirector()"
+              title="${filtroSoloDirector ? 'Filtro activo: mostrando solo iniciativas para el Director (haz clic para desactivar)' : 'Filtrar para ver únicamente iniciativas marcadas para tratar con el Director'}">
+              <span class="material-symbols-outlined">star</span>
+              <span>Temas Director</span>
+              ${conteoDirector > 0 ? `<span class="pill-count">${conteoDirector}</span>` : ''}
+            </button>
+          </div>
 
-          <button 
-            type="button" 
-            id="pmoBtnClearFilters" 
-            class="btn-clear-filters ${hayFiltros ? 'active-filters' : ''}" 
-            onclick="limpiarFiltrosPMO()" 
+          <button
+            type="button"
+            id="pmoBtnClearFilters"
+            class="btn-clear-filters ${hayFiltros ? 'active-filters' : ''}"
+            onclick="limpiarFiltrosPMO()"
             title="Limpiar y restablecer todos los filtros aplicados">
-            🧹 Limpiar Filtros
+            <span class="material-symbols-outlined" style="font-size:15px;">filter_alt_off</span>
+            <span>Limpiar Filtros</span>
           </button>
         </div>
       </div>
 
-      <!-- Tabla de Datos con Tbody Identificado y Encabezados Ordenables -->
-      <div class="table-responsive">
-        <table class="data-table" id="pmoTable">
-          <thead>
-            <tr>
-              <th class="col-id th-sortable ${columnaOrden === 'id' ? 'sorted-' + direccionOrden : ''}" data-col="id" onclick="ordenarPMO('id')" title="Ordenar por ID">
-                ID <span class="sort-icon">${obtenerIconoOrden('id')}</span>
-              </th>
-              <th class="col-proyecto th-sortable ${columnaOrden === 'proyecto' ? 'sorted-' + direccionOrden : ''}" data-col="proyecto" onclick="ordenarPMO('proyecto')" title="Ordenar por Requerimiento">
-                Iniciativa / Requerimiento <span class="sort-icon">${obtenerIconoOrden('proyecto')}</span>
-              </th>
-              <th class="col-area th-sortable ${columnaOrden === 'area' ? 'sorted-' + direccionOrden : ''}" data-col="area" onclick="ordenarPMO('area')" title="Ordenar por Área">
-                Área <span class="sort-icon">${obtenerIconoOrden('area')}</span>
-              </th>
-              <th class="col-tipo th-sortable ${columnaOrden === 'tipo' ? 'sorted-' + direccionOrden : ''}" data-col="tipo" onclick="ordenarPMO('tipo')" title="Ordenar por Tipo">
-                Tipo <span class="sort-icon">${obtenerIconoOrden('tipo')}</span>
-              </th>
-              <th class="col-estado">Estado</th>
-              <th class="col-prioridad th-sortable ${columnaOrden === 'prioridad' ? 'sorted-' + direccionOrden : ''}" data-col="prioridad" onclick="ordenarPMO('prioridad')" title="Ordenar por Prioridad (Alta -> Media -> Baja)">
-                Prioridad <span class="sort-icon">${obtenerIconoOrden('prioridad')}</span>
-              </th>
-              <th class="col-complejidad">Complejidad</th>
-              <th class="col-solicitante">Solicitante</th>
-              <th class="col-responsable">Responsable</th>
-              <th class="col-dep-riesgo">Dependencias / Riesgos</th>
-              <th class="col-hito-paso">Próximo Hito y Paso</th>
-              <th class="col-acciones">Acciones</th>
-            </tr>
-          </thead>
-          <tbody id="pmoTableBody">
-            ${renderFilasTabla(paginado.items)}
-          </tbody>
-        </table>
-      </div>
-      <div class="table-footer pmo-table-footer" id="pmoPaginationFooter">
-        ${renderControlesPaginacion(paginado)}
+      <!-- 3. Tabla Ejecutiva de 7 Columnas -->
+      <div class="pmo-table-card">
+        <div class="pmo-table-scroll">
+          <table class="pmo-exec-table" id="pmoTable">
+            <thead>
+              <tr>
+                <th style="width:10%;" class="th-sortable ${columnaOrden === 'id' ? 'sorted-' + direccionOrden : ''}" data-col="id" onclick="ordenarPMO('id')" title="Ordenar por ID">
+                  ID y Foco <span class="sort-icon">${obtenerIconoOrden('id')}</span>
+                </th>
+                <th style="width:28%;" class="th-sortable ${columnaOrden === 'proyecto' ? 'sorted-' + direccionOrden : ''}" data-col="proyecto" onclick="ordenarPMO('proyecto')" title="Ordenar por Iniciativa">
+                  Iniciativa <span class="sort-icon">${obtenerIconoOrden('proyecto')}</span>
+                </th>
+                <th style="width:14%;" class="th-sortable ${columnaOrden === 'tipo' ? 'sorted-' + direccionOrden : ''}" data-col="tipo" onclick="ordenarPMO('tipo')" title="Ordenar por Tipo">
+                  Tipo <span class="sort-icon">${obtenerIconoOrden('tipo')}</span>
+                </th>
+                <th style="width:16%;">Estado</th>
+                <th style="width:8%;" class="th-sortable ${columnaOrden === 'prioridad' ? 'sorted-' + direccionOrden : ''}" data-col="prioridad" onclick="ordenarPMO('prioridad')" title="Ordenar por Prioridad">
+                  Prioridad <span class="sort-icon">${obtenerIconoOrden('prioridad')}</span>
+                </th>
+                <th style="width:14%;">Responsable &amp; Hito</th>
+                <th style="width:10%; text-align:right;">Acciones</th>
+              </tr>
+            </thead>
+            <tbody id="pmoTableBody">
+              ${renderFilasTabla(paginado.items)}
+            </tbody>
+          </table>
+        </div>
+        <div class="table-footer pmo-table-footer" id="pmoPaginationFooter">
+          ${renderControlesPaginacion(paginado)}
+        </div>
       </div>
     </div>
   `;
@@ -893,6 +901,89 @@ function editarDesdeTarjeta() {
   abrirModalProyecto(idParaEditar);
 }
 
+function sincronizarDirectorPillUI(activo, soloLectura) {
+  const pill = document.getElementById("btnDirectorPill");
+  const chk = document.getElementById("form_destacadoDirector");
+  if (chk) chk.checked = Boolean(activo);
+  if (pill) {
+    pill.classList.toggle("active", Boolean(activo));
+    pill.setAttribute("aria-pressed", String(Boolean(activo)));
+    pill.disabled = Boolean(soloLectura);
+  }
+}
+
+function toggleDirectorPillModal() {
+  const form = document.getElementById("formProyecto");
+  if (form && form.dataset.readonly === "true") return;
+  const chk = document.getElementById("form_destacadoDirector");
+  const nuevo = !(chk && chk.checked);
+  sincronizarDirectorPillUI(nuevo, false);
+}
+
+function renderizarTicketsPreviewModal(ticketsArr) {
+  const preview = document.getElementById("formTicketsPreview");
+  if (!preview) return;
+  const lista = Array.isArray(ticketsArr) ? ticketsArr : [];
+  if (lista.length === 0) {
+    preview.innerHTML = `<span class="text-muted" style="font-size:12px;">Sin tickets vinculados</span>`;
+    return;
+  }
+  preview.innerHTML = lista.map(t => `
+    <span class="ficha-ticket-pill">
+      <span class="material-symbols-outlined">confirmation_number</span>
+      <span>${t}</span>
+    </span>
+  `).join('');
+}
+
+function aplicarModoFichaModal(soloLectura) {
+  const form = document.getElementById("formProyecto");
+  if (!form) return;
+  form.dataset.readonly = soloLectura ? "true" : "false";
+
+  form.querySelectorAll("input, select, textarea").forEach(el => {
+    if (el.type === "hidden") return;
+    el.disabled = soloLectura;
+  });
+
+  const modoBadge = document.getElementById("modalProyectoModoBadge");
+  if (modoBadge) {
+    modoBadge.textContent = soloLectura ? "Solo Lectura" : "Modo Edición";
+    modoBadge.classList.toggle("is-editing", !soloLectura);
+  }
+
+  const ticketsInput = document.getElementById("form_tickets");
+  const ticketsPreview = document.getElementById("formTicketsPreview");
+  if (ticketsInput) ticketsInput.style.display = soloLectura ? "none" : "";
+  if (ticketsPreview) ticketsPreview.style.display = soloLectura ? "flex" : "none";
+
+  const btnGuardar = document.getElementById("btnGuardarModalProyecto");
+  const btnCancelar = document.getElementById("btnCancelarModalProyecto");
+  const btnEditar = document.getElementById("btnPasarAEditarProyecto");
+  const hint = document.getElementById("modalProyectoHint");
+  const puedeEditar = typeof window.API === "undefined" || window.API.hasRole(['admin', 'pmo']);
+
+  if (btnGuardar) btnGuardar.style.display = soloLectura ? "none" : "";
+  if (btnCancelar) btnCancelar.textContent = soloLectura ? "Cerrar" : "Cancelar";
+  if (btnEditar) btnEditar.style.display = (soloLectura && puedeEditar) ? "" : "none";
+  if (hint) {
+    hint.textContent = soloLectura
+      ? (puedeEditar ? "Vista de solo lectura • Haz clic en Editar Iniciativa para modificar" : "Vista de solo lectura")
+      : "Editando ficha • Los cambios se guardarán en la Matriz PMO";
+  }
+
+  const chk = document.getElementById("form_destacadoDirector");
+  sincronizarDirectorPillUI(chk ? chk.checked : false, soloLectura);
+}
+
+function habilitarEdicionDesdeDetalle() {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    alert("Acceso denegado: Su rol de solo lectura no tiene permisos para editar.");
+    return;
+  }
+  aplicarModoFichaModal(false);
+}
+
 // Modal para agregar, editar o observar proyecto (solo lectura)
 function abrirModalProyecto(proyectoId = null, soloLectura = false) {
   if (!soloLectura && typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
@@ -904,18 +995,26 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
   if (!modal || !form) return;
 
   form.reset();
-  form.dataset.readonly = soloLectura ? "true" : "false";
   document.getElementById("modalProyectoId").value = "";
-  document.getElementById("modalProyectoTitulo").innerText = "Nuevo Proyecto / Requerimiento";
+  document.getElementById("modalProyectoTitulo").innerText = "Nueva Iniciativa / Requerimiento";
+  const codBadge = document.getElementById("modalProyectoCodigoBadge");
+  const areaBadge = document.getElementById("modalProyectoAreaBadge");
+  const areaTxt = document.getElementById("modalProyectoAreaTexto");
+  if (codBadge) codBadge.textContent = "NUEVO";
+  if (areaBadge) areaBadge.style.display = "none";
   if (document.getElementById("form_tickets")) document.getElementById("form_tickets").value = "";
-  if (document.getElementById("form_destacadoDirector")) document.getElementById("form_destacadoDirector").checked = false;
+  renderizarTicketsPreviewModal([]);
+  sincronizarDirectorPillUI(false, soloLectura);
 
   if (proyectoId) {
     const p = proyectos.find(item => (item.id === proyectoId || item.proyecto === proyectoId || item.codigo === proyectoId));
     if (p) {
-      const prefijoTitulo = soloLectura ? "Detalle de Requerimiento" : "Editar Requerimiento";
-      const sufijoTitulo = soloLectura ? " (Solo Lectura)" : "";
-      document.getElementById("modalProyectoTitulo").innerText = `${prefijoTitulo} [${p.codigo || 'REQ'}]${sufijoTitulo}`;
+      document.getElementById("modalProyectoTitulo").innerText = p.proyecto || `Iniciativa [${p.codigo || 'REQ'}]`;
+      if (codBadge) codBadge.textContent = p.codigo || "REQ";
+      if (areaBadge && areaTxt && p.area) {
+        areaTxt.textContent = p.area;
+        areaBadge.style.display = "inline-flex";
+      }
       document.getElementById("modalProyectoId").value = p.id || p.proyecto;
       document.getElementById("form_nombre").value = p.proyecto || "";
       document.getElementById("form_tipo").value = p.tipo || "Desarrollo";
@@ -926,33 +1025,23 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
       document.getElementById("form_estado").value = p.estado || "En Relevamiento y Análisis";
       document.getElementById("form_prioridad").value = p.prioridad || "Media";
       document.getElementById("form_complejidad").value = p.complejidad || "Media";
-      if (document.getElementById("form_destacadoDirector")) {
-        document.getElementById("form_destacadoDirector").checked = Boolean(p.destacadoDirector);
-      }
+      sincronizarDirectorPillUI(Boolean(p.destacadoDirector), soloLectura);
       document.getElementById("form_solicitante").value = p.solicitante || "";
       document.getElementById("form_responsable").value = p.responsable || "";
       document.getElementById("form_dependencias").value = p.dependencias || "";
       document.getElementById("form_riesgos").value = p.riesgos || "";
       document.getElementById("form_proximoHito").value = p.proximoHito || "";
       if (document.getElementById("form_proximoPaso")) document.getElementById("form_proximoPaso").value = p.proximoPaso || "";
+      const ticketsArr = Array.isArray(p.tickets) ? p.tickets : (p.tickets ? String(p.tickets).split(",").map(t => t.trim()).filter(Boolean) : []);
       if (document.getElementById("form_tickets")) {
-        document.getElementById("form_tickets").value = Array.isArray(p.tickets) ? p.tickets.join(", ") : (p.tickets || "");
+        document.getElementById("form_tickets").value = ticketsArr.join(", ");
       }
+      renderizarTicketsPreviewModal(ticketsArr);
       if (document.getElementById("form_descripcion")) document.getElementById("form_descripcion").value = p.descripcion || "";
     }
   }
 
-  // Bloquear o desbloquear campos según modo lectura / edición
-  form.querySelectorAll("input, select, textarea").forEach(el => {
-    if (el.type === "hidden") return;
-    el.disabled = soloLectura;
-  });
-
-  const btnGuardar = document.getElementById("btnGuardarModalProyecto");
-  const btnCancelar = document.getElementById("btnCancelarModalProyecto");
-  if (btnGuardar) btnGuardar.style.display = soloLectura ? "none" : "";
-  if (btnCancelar) btnCancelar.textContent = soloLectura ? "Cerrar" : "Cancelar";
-
+  aplicarModoFichaModal(soloLectura);
   modal.classList.add("activo");
 }
 

@@ -9,61 +9,83 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+  <!-- Tipografías e Iconos del Design System PMO Manager V2 -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+
   <!-- Estilos de la Aplicación -->
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
 
-  <!-- Encabezado Principal -->
+  <!-- Encabezado Principal (Top Bar Ejecutivo) -->
   <header class="app-header">
-    <div class="brand-container">
-      <div class="brand-logo">📊</div>
-      <div>
-        <div class="brand-title">PMO Manager V2</div>
-        <div class="brand-subtitle">Gestión de Iniciativas & Integración con Copilot Outlook</div>
+    <div class="app-header-inner">
+      <div class="brand-container">
+        <div class="brand-logo">
+          <span class="material-symbols-outlined">analytics</span>
+        </div>
+        <div>
+          <div class="brand-title">PMO Manager V2</div>
+          <div class="brand-subtitle">Cartera TI &amp; Integración Copilot</div>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <!-- Botón Destacado de Copilot -->
+        <button class="btn btn-topbar-success rbac-write" onclick="abrirModalImportar()">
+          <span class="material-symbols-outlined">auto_awesome</span>
+          <span>Importar de Copilot</span>
+        </button>
+
+        <button class="btn btn-topbar-success" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
+          <span class="material-symbols-outlined">table_view</span>
+          <span>Exportar Excel</span>
+        </button>
+
+        <button class="btn btn-topbar-neutral" onclick="backupJSON()" title="Descargar copia de seguridad en formato JSON">
+          <span class="material-symbols-outlined icon-accent">save</span>
+          <span>Backup</span>
+        </button>
+
+        <label class="btn btn-topbar-neutral rbac-write" style="cursor: pointer;" title="Restaurar backup previo">
+          <span class="material-symbols-outlined">folder_open</span>
+          <span>Restaurar</span>
+          <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
+        </label>
+
+        <button class="btn btn-topbar-neutral btn-theme-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Cambiar entre Modo Claro y Modo Oscuro">
+          <span class="material-symbols-outlined" id="themeToggleIcon">dark_mode</span>
+          <span id="themeToggleLabel">Oscuro</span>
+        </button>
+
+        <div class="header-divider"></div>
+
+        <!-- Widget de Usuario y Control de Sesión RBAC -->
+        <div id="headerUserWidget" class="header-user-widget"></div>
       </div>
     </div>
 
-    <div class="header-actions">
-      <!-- Botón Destacado de Copilot -->
-      <button class="btn btn-copilot rbac-write" onclick="abrirModalImportar()">
-        ✨ Importar de Copilot
-      </button>
-
-      <button class="btn btn-excel" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
-        📥 Exportar Excel
-      </button>
-
-      <button class="btn btn-secondary" onclick="backupJSON()" title="Descargar copia de seguridad en formato JSON">
-        💾 Backup
-      </button>
-
-      <label class="btn btn-outline rbac-write" style="cursor: pointer;" title="Restaurar backup previo">
-        📂 Restaurar
-        <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
-      </label>
-
-      <button class="btn btn-outline btn-theme-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Cambiar entre Modo Claro y Modo Oscuro">
-        🌙 Oscuro
-      </button>
-
-      <!-- Widget de Usuario y Control de Sesión RBAC -->
-      <div id="headerUserWidget" class="header-user-widget"></div>
-    </div>
+    <!-- Pestañas de Navegación -->
+    <nav class="nav-tabs-bar" aria-label="Navegación principal">
+      <div class="nav-tabs-inner">
+        <button class="nav-tab active" id="tab-dashboard" onclick="mostrarVista('dashboard')">
+          <span class="material-symbols-outlined">dashboard</span>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-tab" id="tab-pmo" onclick="mostrarVista('pmo')">
+          <span class="material-symbols-outlined">table_rows</span>
+          <span>Matriz PMO</span>
+        </button>
+        <button class="nav-tab" id="tab-planner" onclick="mostrarVista('planner')">
+          <span class="material-symbols-outlined">flag</span>
+          <span>Planner de Hitos</span>
+        </button>
+      </div>
+    </nav>
   </header>
-
-  <!-- Pestañas de Navegación -->
-  <nav class="nav-tabs-bar">
-    <button class="nav-tab active" id="tab-dashboard" onclick="mostrarVista('dashboard')">
-      📈 Dashboard
-    </button>
-    <button class="nav-tab" id="tab-pmo" onclick="mostrarVista('pmo')">
-      📋 Matriz PMO
-    </button>
-    <button class="nav-tab" id="tab-planner" onclick="mostrarVista('planner')">
-      🎯 Planner de Hitos
-    </button>
-  </nav>
 
   <!-- Contenedor Principal de Vistas -->
   <main class="main-content">
@@ -106,81 +128,88 @@
     </div>
   </div>
 
-  <!-- MODAL: Agregar / Editar Proyecto Manualmente -->
+  <!-- MODAL: Ficha de Iniciativa (Ver / Editar / Crear) -->
   <div class="modal-overlay" id="modalProyecto">
-    <div class="modal-content">
-      <div class="modal-header">
-        <h2 id="modalProyectoTitulo">Nueva Iniciativa / Requerimiento</h2>
-        <button class="btn-icon" onclick="cerrarModalProyecto()">✕</button>
+    <div class="modal-content modal-ficha-ds">
+      <div class="modal-header modal-ficha-header">
+        <div class="modal-ficha-title-wrap">
+          <div class="modal-ficha-badges" id="modalProyectoMetaBadges">
+            <span class="badge-mono-code" id="modalProyectoCodigoBadge">NUEVO</span>
+            <span class="badge-mode-pill" id="modalProyectoModoBadge">Edición</span>
+            <span class="badge-area-pill" id="modalProyectoAreaBadge" style="display:none;">
+              <span class="material-symbols-outlined">apartment</span>
+              <span id="modalProyectoAreaTexto"></span>
+            </span>
+          </div>
+          <h2 id="modalProyectoTitulo">Nueva Iniciativa / Requerimiento</h2>
+        </div>
+
+        <div class="modal-ficha-header-actions">
+          <button type="button" id="btnDirectorPill" class="director-pill-btn" aria-pressed="false" onclick="toggleDirectorPillModal()" title="Marcar como tema prioritario para tratar con el Director">
+            <span class="material-symbols-outlined" id="btnDirectorPillIcon">star</span>
+            <span>Tema Director</span>
+          </button>
+          <input type="checkbox" id="form_destacadoDirector" style="display:none;">
+          <button type="button" class="btn-icon" onclick="cerrarModalProyecto()" aria-label="Cerrar ficha">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
       </div>
+
       <form id="formProyecto" onsubmit="guardarProyectoDesdeModal(event)">
         <input type="hidden" id="modalProyectoId">
-        <div class="modal-body">
-          <div class="form-grid">
-            <div class="form-group form-full">
+        <div class="modal-body modal-ficha-body">
+
+          <!-- Sección 1: Identificación y Clasificación -->
+          <div class="ficha-section-card">
+            <div class="ficha-section-title">
+              <span class="material-symbols-outlined icon-accent">description</span>
+              <span>Identificación y Clasificación</span>
+            </div>
+
+            <div class="form-group">
               <label for="form_nombre">Nombre de la Iniciativa / Requerimiento *</label>
               <input type="text" id="form_nombre" required placeholder="Ej: Oficio Judicial Portal Empleo / Monotributo Social">
             </div>
 
             <div class="form-group">
-              <label for="form_tipo">Tipo de Iniciativa</label>
-              <select id="form_tipo">
-                <option value="Desarrollo">Desarrollo</option>
-                <option value="Cumplimiento Normativo">Cumplimiento Normativo (Oficio / Auditoría)</option>
-                <option value="Contratación">Contratación</option>
-                <option value="Licitación">Licitación</option>
-                <option value="Infraestructura">Infraestructura</option>
-                <option value="General">General</option>
-              </select>
+              <label for="form_descripcion">Descripción / Alcance del Requerimiento</label>
+              <textarea id="form_descripcion" rows="3" placeholder="Detalle del pedido de información, antecedentes u oficio..."></textarea>
             </div>
 
+            <div class="ficha-grid-4">
+              <div class="form-group">
+                <label for="form_tipo">Tipo de Iniciativa</label>
+                <select id="form_tipo">
+                  <option value="Desarrollo">Desarrollo</option>
+                  <option value="Cumplimiento Normativo">Cumplimiento Normativo</option>
+                  <option value="Contratación">Contratación</option>
+                  <option value="Licitación">Licitación</option>
+                  <option value="Infraestructura">Infraestructura</option>
+                  <option value="General">General</option>
+                </select>
+              </div>
+
+              <div class="form-group">
+                <label for="form_area">Área / Secretaría</label>
+                <input type="text" id="form_area" placeholder="Ej: Empleo, Trabajo, Educación">
+              </div>
+
+              <div class="form-group">
+                <label for="form_expediente">N° Expediente / Oficio</label>
+                <input type="text" id="form_expediente" class="input-mono" placeholder="Ej: EX-2026-85093998">
+              </div>
+
+              <div class="form-group">
+                <label for="form_fecha">Fecha de Ingreso</label>
+                <input type="date" id="form_fecha" class="input-mono">
+              </div>
+            </div>
+          </div>
+
+          <!-- Sección 2: Estado, Plazo y Priorización -->
+          <div class="ficha-grid-4">
             <div class="form-group">
-              <label for="form_area">Área Solicitante / Destino</label>
-              <input type="text" id="form_area" placeholder="Ej: Empleo, Trabajo, Educación, INET">
-            </div>
-
-            <div class="form-group">
-              <label for="form_expediente">N° de Expediente / Oficio / Nota</label>
-              <input type="text" id="form_expediente" placeholder="Ej: EX-2026-85093998 / OJ-2026-85095078">
-            </div>
-
-            <div class="form-group">
-              <label for="form_fecha">Fecha de Ingreso</label>
-              <input type="date" id="form_fecha">
-            </div>
-
-            <div class="form-group">
-              <label for="form_fechaLimite">Fecha Límite / Vencimiento (Plazo)</label>
-              <input type="date" id="form_fechaLimite">
-            </div>
-
-            <div class="form-group">
-              <label for="form_prioridad">Prioridad</label>
-              <select id="form_prioridad">
-                <option value="Alta">Alta</option>
-                <option value="Media" selected>Media</option>
-                <option value="Baja">Baja</option>
-              </select>
-            </div>
-
-            <div class="form-group">
-              <label for="form_complejidad">Complejidad Técnica / Funcional</label>
-              <select id="form_complejidad">
-                <option value="Muy Alta">Muy Alta</option>
-                <option value="Alta">Alta</option>
-                <option value="Media" selected>Media</option>
-                <option value="Baja">Baja</option>
-              </select>
-            </div>
-
-            <div class="form-group form-full" style="background:#faf5ff; border:1px solid #e9d5ff; border-radius:6px; padding:10px 14px; margin-top:2px; margin-bottom:4px;">
-              <label style="display:flex; align-items:center; gap:8px; cursor:pointer; margin:0; font-weight:600; color:#6b21a8; font-size:13px;">
-                <input type="checkbox" id="form_destacadoDirector" style="width:17px; height:17px; cursor:pointer; accent-color:#8b5cf6;">
-                <span>👔 Marcar como tema prioritario para tratar con el Director</span>
-              </label>
-            </div>
-
-            <div class="form-group form-full">
               <label for="form_estado">Estado Actual</label>
               <select id="form_estado">
                 <option value="Backlog / Pendiente de Priorización">Backlog / Pendiente de Priorización</option>
@@ -194,49 +223,102 @@
             </div>
 
             <div class="form-group">
-              <label for="form_solicitante">Solicitante / Juzgado / Organismo</label>
-              <input type="text" id="form_solicitante" placeholder="Ej: Subsecretaría de Gestión Administrativa / UAI">
+              <label for="form_prioridad">Prioridad</label>
+              <select id="form_prioridad">
+                <option value="Alta">Alta</option>
+                <option value="Media" selected>Media</option>
+                <option value="Baja">Baja</option>
+              </select>
             </div>
 
             <div class="form-group">
-              <label for="form_responsable">Responsable Asignado</label>
-              <input type="text" id="form_responsable" placeholder="Ej: Juan Pablo Vidal / Laura Nicolas">
+              <label for="form_complejidad">Complejidad Técnica</label>
+              <select id="form_complejidad">
+                <option value="Muy Alta">Muy Alta</option>
+                <option value="Alta">Alta</option>
+                <option value="Media" selected>Media</option>
+                <option value="Baja">Baja</option>
+              </select>
             </div>
 
             <div class="form-group">
-              <label for="form_dependencias">Dependencias / Sistemas Vinculados</label>
-              <input type="text" id="form_dependencias" placeholder="Ej: Portal Empleo, ARSAT, ANSES">
-            </div>
-
-            <div class="form-group">
-              <label for="form_riesgos">Riesgos Identificados</label>
-              <input type="text" id="form_riesgos" placeholder="Ej: Plazos judiciales perentorios">
-            </div>
-
-            <div class="form-group form-full">
-              <label for="form_proximoHito">Próximo Hito Clave</label>
-              <input type="text" id="form_proximoHito" placeholder="Ej: Consolidación de evidencias, Dictamen técnico">
-            </div>
-
-            <div class="form-group form-full">
-              <label for="form_proximoPaso">Próximo Paso / Acción Inmediata</label>
-              <textarea id="form_proximoPaso" rows="2" placeholder="Acción inmediata a seguir..."></textarea>
-            </div>
-
-            <div class="form-group form-full">
-              <label for="form_tickets">Tickets de Sistemas / Ticketera (opcional, separados por coma)</label>
-              <input type="text" id="form_tickets" placeholder="Ej: #4820, GLPI-1045, INC-9912">
-            </div>
-
-            <div class="form-group form-full">
-              <label for="form_descripcion">Descripción / Alcance del Requerimiento</label>
-              <textarea id="form_descripcion" rows="3" placeholder="Detalle del pedido de información, antecedentes u oficio..."></textarea>
+              <label for="form_fechaLimite">Fecha Límite (Plazo)</label>
+              <input type="date" id="form_fechaLimite" class="input-mono">
             </div>
           </div>
+
+          <!-- Sección 3: 2 Columnas (Actores & Riesgos | Seguimiento & Tickets) -->
+          <div class="ficha-grid-2">
+            <div class="ficha-section-card">
+              <div class="ficha-section-title">
+                <span class="material-symbols-outlined">hub</span>
+                <span>Actores, Dependencias y Riesgos</span>
+              </div>
+
+              <div class="ficha-grid-2-tight">
+                <div class="form-group">
+                  <label for="form_solicitante">Solicitante / Organismo</label>
+                  <input type="text" id="form_solicitante" placeholder="Ej: Subsecretaría / UAI">
+                </div>
+                <div class="form-group">
+                  <label for="form_responsable">Responsable Asignado</label>
+                  <input type="text" id="form_responsable" placeholder="Ej: Juan Pablo Vidal">
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label for="form_dependencias">Dependencias / Sistemas Vinculados</label>
+                <input type="text" id="form_dependencias" placeholder="Ej: Portal Empleo, ARSAT, ANSES">
+              </div>
+
+              <div class="form-group">
+                <label for="form_riesgos" class="label-risk">
+                  <span class="material-symbols-outlined">warning</span>
+                  <span>Riesgos Identificados</span>
+                </label>
+                <input type="text" id="form_riesgos" placeholder="Ej: Plazos judiciales perentorios">
+              </div>
+            </div>
+
+            <div class="ficha-section-card">
+              <div class="ficha-section-title">
+                <span class="material-symbols-outlined icon-accent">flag</span>
+                <span>Seguimiento y Tickets</span>
+              </div>
+
+              <div class="form-group">
+                <label for="form_proximoHito">Próximo Hito Clave</label>
+                <input type="text" id="form_proximoHito" placeholder="Ej: Consolidación de evidencias">
+              </div>
+
+              <div class="form-group">
+                <label for="form_proximoPaso">Próximo Paso / Acción Inmediata</label>
+                <textarea id="form_proximoPaso" rows="2" placeholder="Acción inmediata a seguir..."></textarea>
+              </div>
+
+              <div class="form-group">
+                <label for="form_tickets">Tickets de Sistemas / Ticketera</label>
+                <div id="formTicketsPreview" class="ficha-tickets-preview"></div>
+                <input type="text" id="form_tickets" class="input-mono" placeholder="Ej: #4820, GLPI-1045, INC-9912 (separados por coma)">
+              </div>
+            </div>
+          </div>
+
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-outline" id="btnCancelarModalProyecto" onclick="cerrarModalProyecto()">Cancelar</button>
-          <button type="submit" class="btn btn-primary" id="btnGuardarModalProyecto">Guardar Iniciativa</button>
+
+        <div class="modal-footer modal-ficha-footer">
+          <span id="modalProyectoHint" class="text-muted ficha-footer-hint">Completa los campos obligatorios para guardar</span>
+          <div class="ficha-footer-actions">
+            <button type="button" class="btn btn-outline" id="btnCancelarModalProyecto" onclick="cerrarModalProyecto()">Cancelar</button>
+            <button type="button" class="btn btn-primary rbac-write" id="btnPasarAEditarProyecto" style="display:none;" onclick="habilitarEdicionDesdeDetalle()">
+              <span class="material-symbols-outlined">edit</span>
+              <span>Editar Iniciativa</span>
+            </button>
+            <button type="submit" class="btn btn-primary" id="btnGuardarModalProyecto">
+              <span class="material-symbols-outlined">save</span>
+              <span>Guardar Cambios</span>
+            </button>
+          </div>
         </div>
       </form>
     </div>
@@ -311,62 +393,81 @@
   <!-- MODAL: Gestión de Cuentas y Accesos RBAC (Solo Administrador) -->
   <div class="modal-overlay" id="modalAdminUsuarios">
     <div class="modal-content modal-admin-users">
-      <div class="modal-header">
-        <div>
-          <h2>👥 Administración de Usuarios y Roles</h2>
-          <small class="text-muted">Gestión corporativa de accesos y seguridad RBAC</small>
+      <div class="modal-header modal-admin-header">
+        <div class="modal-admin-title-group">
+          <div class="modal-admin-icon">
+            <span class="material-symbols-outlined">shield_person</span>
+          </div>
+          <div>
+            <h2>Administración de Usuarios y Roles</h2>
+            <small class="text-muted">Gestión corporativa de accesos y seguridad RBAC</small>
+          </div>
         </div>
-        <button class="btn-icon" onclick="cerrarModalAdminUsuarios()">✕</button>
+        <button type="button" class="btn-icon" onclick="cerrarModalAdminUsuarios()" aria-label="Cerrar modal">
+          <span class="material-symbols-outlined">close</span>
+        </button>
       </div>
 
-      <div class="modal-body" style="padding: 20px;">
+      <div class="modal-body modal-admin-body">
         <!-- Formulario de Creación de Usuario -->
         <div class="admin-create-box">
-          <h4 style="margin-bottom: 12px; font-size: 14px;">➕ Crear Nueva Cuenta de Usuario</h4>
-          <form id="formNuevoUsuarioAdmin" onsubmit="crearNuevoUsuarioAdmin(event)" class="form-grid" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; align-items: flex-end;">
-            <div class="form-group">
-              <label for="adminNewUsername">Usuario</label>
-              <input type="text" id="adminNewUsername" placeholder="ej: jvidal" required>
+          <div class="ficha-section-title" style="margin-bottom: 12px;">
+            <span class="material-symbols-outlined icon-accent">person_add</span>
+            <span>Crear Nueva Cuenta de Usuario</span>
+          </div>
+          <form id="formNuevoUsuarioAdmin" onsubmit="crearNuevoUsuarioAdmin(event)" class="admin-create-form">
+            <div class="ficha-grid-4">
+              <div class="form-group">
+                <label for="adminNewUsername">Usuario</label>
+                <input type="text" id="adminNewUsername" placeholder="ej: jvidal" required>
+              </div>
+              <div class="form-group">
+                <label for="adminNewEmail">Correo</label>
+                <input type="email" id="adminNewEmail" placeholder="ej: jvidal@empresa.com" required>
+              </div>
+              <div class="form-group">
+                <label for="adminNewNombre">Nombre Completo</label>
+                <input type="text" id="adminNewNombre" placeholder="ej: Juan Vidal" required>
+              </div>
+              <div class="form-group">
+                <label for="adminNewPassword">Contraseña</label>
+                <input type="password" id="adminNewPassword" placeholder="mínimo 6 caracteres" required minlength="6">
+              </div>
             </div>
-            <div class="form-group">
-              <label for="adminNewEmail">Correo</label>
-              <input type="email" id="adminNewEmail" placeholder="ej: jvidal@empresa.com" required>
-            </div>
-            <div class="form-group">
-              <label for="adminNewNombre">Nombre Completo</label>
-              <input type="text" id="adminNewNombre" placeholder="ej: Juan Vidal" required>
-            </div>
-            <div class="form-group">
-              <label for="adminNewPassword">Contraseña</label>
-              <input type="password" id="adminNewPassword" placeholder="mínimo 6 caracteres" required minlength="6">
-            </div>
-            <div class="form-group">
-              <label for="adminNewRol">Rol Asignado</label>
-              <select id="adminNewRol" required>
-                <option value="lector">Lector (Solo Consulta)</option>
-                <option value="pmo">Gestor PMO (Edición)</option>
-                <option value="admin">Administrador (Total)</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <button type="submit" class="btn btn-primary" style="width: 100%;">Crear Cuenta</button>
+            <div class="admin-create-actions-row">
+              <div class="form-group" style="width: 240px;">
+                <label for="adminNewRol">Rol Asignado</label>
+                <select id="adminNewRol" required>
+                  <option value="lector">Lector (Solo Consulta)</option>
+                  <option value="pmo">Gestor PMO (Edición)</option>
+                  <option value="admin">Administrador (Total)</option>
+                </select>
+              </div>
+              <button type="submit" class="btn btn-primary">
+                <span class="material-symbols-outlined">add</span>
+                <span>Crear Cuenta</span>
+              </button>
             </div>
           </form>
         </div>
 
         <!-- Tabla de Usuarios Registrados -->
-        <h4 style="margin: 20px 0 10px 0; font-size: 14px;">📋 Directorio de Usuarios Activos</h4>
-        <div class="table-container" style="max-height: 280px; overflow-y: auto;">
-          <table class="pmo-table" style="font-size: 12px;">
+        <div class="admin-directory-header">
+          <div class="ficha-section-title">
+            <span class="material-symbols-outlined">group</span>
+            <span>Directorio de Usuarios Activos</span>
+            <span class="admin-users-count-pill" id="adminUsersCountPill">0 cuentas</span>
+          </div>
+        </div>
+        <div class="table-container admin-users-table-wrap">
+          <table class="pmo-table admin-users-table">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Nombre</th>
-                <th>Usuario</th>
-                <th>Correo</th>
-                <th>Rol</th>
-                <th>Estado</th>
-                <th style="text-align: right;">Acciones</th>
+                <th style="width: 8%;">ID</th>
+                <th style="width: 42%;">Usuario</th>
+                <th style="width: 14%;">Rol</th>
+                <th style="width: 13%;">Estado</th>
+                <th style="width: 23%; text-align: right;">Acciones</th>
               </tr>
             </thead>
             <tbody id="tablaUsuariosBody">
