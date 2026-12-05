@@ -181,7 +181,7 @@ function renderFilasTabla(proyectosFiltrados) {
             </span>
             ${p.expediente ? `<span class="pmo-meta-sep">•</span><span class="pmo-meta-exp">${p.expediente}</span>` : ''}
             ${p.fechaLimite ? `<span class="pmo-meta-sep">•</span>${calcularBadgePlazo(p.fechaLimite)}` : ''}
-            ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${p.riesgos.replace(/"/g, '&quot;')}"><span class="material-symbols-outlined">warning</span>Riesgo</span>` : ''}
+            ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${p.riesgos.replace(/"/g, '&quot;')}"><span class="material-symbols-outlined">warning</span></span>` : ''}
             ${cantTickets > 0 ? `<span class="pmo-meta-indicator" title="${cantTickets} ticket(s) vinculados"><span class="material-symbols-outlined">confirmation_number</span>${cantTickets}</span>` : ''}
           </div>
         </td>

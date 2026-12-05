@@ -2762,16 +2762,17 @@ body.role-lector input[type="checkbox"] {
   font-size: 13px;
 }
 .pmo-meta-indicator.is-risk {
-  background: rgba(220, 38, 38, 0.08);
-  color: #b91c1c;
+  background: rgba(245, 158, 11, 0.12);
+  color: #b45309;
+  padding: 2px 5px;
 }
 [data-theme="dark"] .pmo-meta-indicator {
   background: #1e293b;
   color: #cbd5e1;
 }
 [data-theme="dark"] .pmo-meta-indicator.is-risk {
-  background: rgba(252, 165, 165, 0.14);
-  color: #fca5a5;
+  background: rgba(251, 191, 36, 0.14);
+  color: #fcd34d;
 }
 
 .pmo-priority-wrap {
