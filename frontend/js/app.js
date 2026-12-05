@@ -1,4 +1,40 @@
-// js/app.js - Orquestador Principal, Navegación y Eventos Globales
+// js/app.js - Orquestador Principal, Navegación, Tema Claro/Oscuro y Eventos Globales
+
+const THEME_STORAGE_KEY = "DASHMCH_THEME";
+
+function aplicarTema(tema) {
+  const esOscuro = tema === "dark";
+  document.documentElement.setAttribute("data-theme", esOscuro ? "dark" : "light");
+  localStorage.setItem(THEME_STORAGE_KEY, esOscuro ? "dark" : "light");
+
+  const btnTheme = document.getElementById("btnThemeToggle");
+  if (btnTheme) {
+    btnTheme.innerHTML = esOscuro ? "☀️ Claro" : "🌙 Oscuro";
+    btnTheme.title = esOscuro ? "Cambiar a Modo Claro" : "Cambiar a Modo Oscuro";
+  }
+
+  if (typeof Chart !== "undefined" && Chart.defaults) {
+    Chart.defaults.color = esOscuro ? "#e2e8f0" : "#475569";
+    Chart.defaults.borderColor = esOscuro ? "#27272a" : "#e2e8f0";
+    const dashboardEl = document.getElementById("dashboard");
+    if (dashboardEl && dashboardEl.style.display !== "none" && typeof renderDashboard === "function") {
+      renderDashboard();
+    }
+  }
+}
+
+function toggleTheme() {
+  const actual = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+  aplicarTema(actual === "dark" ? "light" : "dark");
+}
+
+// Aplicar tema guardado inmediatamente si existe
+(function inicializarTemaTemprano() {
+  const guardado = localStorage.getItem(THEME_STORAGE_KEY);
+  if (guardado === "dark") {
+    document.documentElement.setAttribute("data-theme", "dark");
+  }
+})();
 
 function mostrarVista(id) {
   // Ocultar todas las vistas
@@ -54,6 +90,8 @@ function mostrarToast(mensaje, tipo = "info") {
 
 // Inicialización de la Aplicación
 window.addEventListener("DOMContentLoaded", async () => {
+  aplicarTema(localStorage.getItem(THEME_STORAGE_KEY) === "dark" ? "dark" : "light");
+
   try {
     if (typeof cargar === "function") {
       await cargar();
@@ -76,13 +114,10 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Cerrar modales al hacer clic fuera del contenido
+  // Cerrar únicamente modales de solo lectura/tarjeta al hacer clic fuera.
+  // Se evita cerrar #modalProyecto y #modalImportar por clic externo para no perder datos al editar.
   window.addEventListener("click", (e) => {
-    const modalP = document.getElementById("modalProyecto");
-    const modalI = document.getElementById("modalImportar");
     const modalT = document.getElementById("modalTarjetaKanban");
-    if (modalP && e.target === modalP) cerrarModalProyecto();
-    if (modalI && e.target === modalI && typeof cerrarModalImportar === "function") cerrarModalImportar();
     if (modalT && e.target === modalT && typeof cerrarModalTarjetaKanban === "function") cerrarModalTarjetaKanban();
   });
 });

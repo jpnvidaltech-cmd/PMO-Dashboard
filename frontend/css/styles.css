@@ -1703,3 +1703,205 @@ body.role-lector input[type="checkbox"] {
   cursor: not-allowed;
   opacity: 0.7;
 }
+
+/* ====================================================================
+   CORRECCIÓN BOTONES OUTLINE EN HEADER (RESTAURAR / TEMA)
+   ==================================================================== */
+.app-header .btn-outline {
+  color: #ffffff;
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.app-header .btn-outline:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.85);
+  color: #ffffff;
+}
+
+/* Modo Solo Lectura en Modal de Detalle */
+#formProyecto[data-readonly="true"] input:disabled,
+#formProyecto[data-readonly="true"] select:disabled,
+#formProyecto[data-readonly="true"] textarea:disabled {
+  opacity: 1;
+  cursor: default;
+  background-color: #f8fafc;
+  color: var(--text-main);
+}
+
+/* ====================================================================
+   MODO OSCURO (DARK MODE) - FONDO NEGRO Y TEXTO BLANCO
+   ==================================================================== */
+[data-theme="dark"] {
+  --bg: #09090b;
+  --surface: #141418;
+  --border: #27272a;
+  --text-main: #f8fafc;
+  --text-muted: #a1a1aa;
+  --primary-light: #1e293b;
+}
+
+[data-theme="dark"] body {
+  background-color: #09090b;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .app-header {
+  background: linear-gradient(135deg, #0f172a 0%, #020617 100%);
+  border-bottom: 1px solid #27272a;
+}
+
+[data-theme="dark"] .nav-tabs-bar {
+  background: #141418;
+  border-bottom-color: #27272a;
+}
+
+[data-theme="dark"] .nav-tab {
+  color: #a1a1aa;
+}
+
+[data-theme="dark"] .nav-tab:hover {
+  color: #ffffff;
+  background: #1f1f25;
+}
+
+[data-theme="dark"] .nav-tab.active {
+  color: #60a5fa;
+  border-bottom-color: #60a5fa;
+}
+
+[data-theme="dark"] .card,
+[data-theme="dark"] .kpi-card,
+[data-theme="dark"] .chart-card,
+[data-theme="dark"] .planner-card,
+[data-theme="dark"] .modal-content,
+[data-theme="dark"] .table-container {
+  background: #141418;
+  border-color: #27272a;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .card-header,
+[data-theme="dark"] .modal-header,
+[data-theme="dark"] .modal-footer,
+[data-theme="dark"] .planner-header {
+  border-color: #27272a;
+}
+
+[data-theme="dark"] .filters-bar,
+[data-theme="dark"] .pagination-bar,
+[data-theme="dark"] .admin-create-box,
+[data-theme="dark"] .next-step-box,
+[data-theme="dark"] .planner-tickets-section {
+  background: #1c1c22;
+  border-color: #27272a;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .pmo-table th {
+  background: #1c1c22;
+  color: #e2e8f0;
+  border-bottom-color: #27272a;
+}
+
+[data-theme="dark"] .pmo-table td {
+  border-bottom-color: #27272a;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .pmo-table tbody tr:hover {
+  background: #1f1f27;
+}
+
+[data-theme="dark"] input,
+[data-theme="dark"] select,
+[data-theme="dark"] textarea,
+[data-theme="dark"] .multiselect-trigger {
+  background: #1c1c22;
+  border-color: #3f3f46;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] #formProyecto[data-readonly="true"] input:disabled,
+[data-theme="dark"] #formProyecto[data-readonly="true"] select:disabled,
+[data-theme="dark"] #formProyecto[data-readonly="true"] textarea:disabled {
+  background-color: #18181d;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] input::placeholder,
+[data-theme="dark"] textarea::placeholder {
+  color: #71717a;
+}
+
+[data-theme="dark"] .dropdown-list,
+[data-theme="dark"] .multiselect-dropdown {
+  background: #1c1c22;
+  border-color: #3f3f46;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .multiselect-option:hover {
+  background: #27272a;
+}
+
+[data-theme="dark"] .btn-outline {
+  color: #f8fafc;
+  border-color: #3f3f46;
+  background: transparent;
+}
+
+[data-theme="dark"] .btn-outline:hover {
+  background: #27272a;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .app-header .btn-outline {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+[data-theme="dark"] .app-header .btn-outline:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+[data-theme="dark"] .btn-icon:hover {
+  background: #27272a;
+}
+
+[data-theme="dark"] .btn-demo-chip {
+  background: #1c1c22;
+  border-color: #3f3f46;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .btn-demo-chip:hover {
+  background: #27272a;
+}
+
+[data-theme="dark"] .progress-bar-bg {
+  background: #27272a;
+}
+
+[data-theme="dark"] .checkbox-item {
+  background: #1c1c22;
+  border-color: #27272a;
+  color: #f8fafc;
+}
+
+[data-theme="dark"] .ticket-chip {
+  background: #1e293b;
+  color: #93c5fd;
+  border-color: #334155;
+}
+
+[data-theme="dark"] .badge-estado-backlog {
+  background: #27272a;
+  color: #e4e4e7;
+  border-color: #3f3f46;
+}
+
+[data-theme="dark"] .text-muted {
+  color: #a1a1aa !important;
+}

@@ -43,6 +43,10 @@
         <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
       </label>
 
+      <button class="btn btn-outline btn-theme-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Cambiar entre Modo Claro y Modo Oscuro">
+        🌙 Oscuro
+      </button>
+
       <!-- Widget de Usuario y Control de Sesión RBAC -->
       <div id="headerUserWidget" class="header-user-widget"></div>
     </div>
@@ -231,8 +235,8 @@
           </div>
         </div>
         <div class="modal-footer">
-          <button type="button" class="btn btn-outline" onclick="cerrarModalProyecto()">Cancelar</button>
-          <button type="submit" class="btn btn-primary">Guardar Iniciativa</button>
+          <button type="button" class="btn btn-outline" id="btnCancelarModalProyecto" onclick="cerrarModalProyecto()">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnGuardarModalProyecto">Guardar Iniciativa</button>
         </div>
       </form>
     </div>

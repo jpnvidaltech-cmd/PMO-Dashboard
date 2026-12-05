@@ -195,6 +195,7 @@ function renderFilasTabla(proyectosFiltrados) {
           <small class="text-muted">${p.proximoPaso || '-'}</small>
         </td>
         <td class="col-acciones">
+          <button class="btn-icon" title="Observar detalle completo (Solo lectura)" onclick="verProyecto('${p.id || p.proyecto}')">👁️</button>
           <button class="btn-icon btn-kanban" title="Ver Tarjeta Kanban / Hitos" onclick="abrirModalTarjetaKanban('${p.id || p.proyecto}')">📋</button>
           <button class="btn-icon rbac-write" title="Editar proyecto" onclick="editarProyecto('${p.id || p.proyecto}')">✏️</button>
           <button class="btn-icon btn-danger rbac-write" title="Eliminar proyecto" onclick="eliminarProyecto('${p.id || p.proyecto}')">🗑️</button>
@@ -892,9 +893,9 @@ function editarDesdeTarjeta() {
   abrirModalProyecto(idParaEditar);
 }
 
-// Modal para agregar o editar proyecto
-function abrirModalProyecto(proyectoId = null) {
-  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+// Modal para agregar, editar o observar proyecto (solo lectura)
+function abrirModalProyecto(proyectoId = null, soloLectura = false) {
+  if (!soloLectura && typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
     alert("Acceso denegado: Su rol de solo lectura no tiene permisos para crear o modificar iniciativas.");
     return;
   }
@@ -903,6 +904,7 @@ function abrirModalProyecto(proyectoId = null) {
   if (!modal || !form) return;
 
   form.reset();
+  form.dataset.readonly = soloLectura ? "true" : "false";
   document.getElementById("modalProyectoId").value = "";
   document.getElementById("modalProyectoTitulo").innerText = "Nuevo Proyecto / Requerimiento";
   if (document.getElementById("form_tickets")) document.getElementById("form_tickets").value = "";
@@ -911,7 +913,9 @@ function abrirModalProyecto(proyectoId = null) {
   if (proyectoId) {
     const p = proyectos.find(item => (item.id === proyectoId || item.proyecto === proyectoId || item.codigo === proyectoId));
     if (p) {
-      document.getElementById("modalProyectoTitulo").innerText = `Editar Requerimiento [${p.codigo || 'REQ'}]`;
+      const prefijoTitulo = soloLectura ? "Detalle de Requerimiento" : "Editar Requerimiento";
+      const sufijoTitulo = soloLectura ? " (Solo Lectura)" : "";
+      document.getElementById("modalProyectoTitulo").innerText = `${prefijoTitulo} [${p.codigo || 'REQ'}]${sufijoTitulo}`;
       document.getElementById("modalProyectoId").value = p.id || p.proyecto;
       document.getElementById("form_nombre").value = p.proyecto || "";
       document.getElementById("form_tipo").value = p.tipo || "Desarrollo";
@@ -938,6 +942,17 @@ function abrirModalProyecto(proyectoId = null) {
     }
   }
 
+  // Bloquear o desbloquear campos según modo lectura / edición
+  form.querySelectorAll("input, select, textarea").forEach(el => {
+    if (el.type === "hidden") return;
+    el.disabled = soloLectura;
+  });
+
+  const btnGuardar = document.getElementById("btnGuardarModalProyecto");
+  const btnCancelar = document.getElementById("btnCancelarModalProyecto");
+  if (btnGuardar) btnGuardar.style.display = soloLectura ? "none" : "";
+  if (btnCancelar) btnCancelar.textContent = soloLectura ? "Cerrar" : "Cancelar";
+
   modal.classList.add("activo");
 }
 
@@ -948,6 +963,10 @@ function cerrarModalProyecto() {
 
 function guardarProyectoDesdeModal(e) {
   e.preventDefault();
+  const form = document.getElementById("formProyecto");
+  if (form && form.dataset.readonly === "true") {
+    return;
+  }
   if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
     alert("Acceso denegado: Su rol de solo lectura no tiene permisos para crear o modificar iniciativas.");
     return;
@@ -1005,6 +1024,10 @@ function guardarProyectoDesdeModal(e) {
   renderPMO(true); // Forzar reconstrucción por si cambiaron áreas o tipos
   renderDashboard();
   renderPlanner();
+}
+
+function verProyecto(id) {
+  abrirModalProyecto(id, true);
 }
 
 function editarProyecto(id) {
