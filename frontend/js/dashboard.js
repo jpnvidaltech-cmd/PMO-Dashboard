@@ -73,7 +73,9 @@ function renderDashboard() {
         </div>
       </div>
       <div class="kpi-card">
-        <div class="kpi-icon critical">🚨</div>
+        <div class="kpi-icon critical">
+          <span class="material-symbols-outlined" style="font-size:24px; font-variation-settings:'FILL' 1, 'wght' 500;">flag_2</span>
+        </div>
         <div class="kpi-info">
           <span class="kpi-title">Prioridad Alta (Críticos)</span>
           <span class="kpi-value" style="color:#dc2626;">${prioridadAlta}</span>
