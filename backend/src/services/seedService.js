@@ -40,6 +40,7 @@ async function inicializarBaseDeDatos() {
         solicitante VARCHAR(150),
         responsable VARCHAR(150),
         dependencias TEXT,
+        proveedor_externo TEXT,
         riesgos TEXT,
         proximo_hito TEXT,
         proximo_paso TEXT,
@@ -62,6 +63,8 @@ async function inicializarBaseDeDatos() {
         detalles JSONB,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
+
+      ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS proveedor_externo TEXT;
     `);
 
     // 2. Verificar usuarios por defecto

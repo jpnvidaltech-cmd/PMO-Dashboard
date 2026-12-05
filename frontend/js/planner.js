@@ -210,6 +210,7 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
           <small class="text-muted"><strong>Responsable:</strong> ${p.responsable || 'No asignado'}</small>
           <small><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></small>
         </div>
+        ${p.proveedorExterno ? `<small class="text-muted" style="display:block; margin-top:2px;">🏢 <strong>Proveedor Externo:</strong> ${p.proveedorExterno}</small>` : ''}
         ${p.proximoHito ? `<div class="next-step-box" style="border-left-color: #10b981;"><strong>Próximo Hito:</strong> ${p.proximoHito}</div>` : ''}
         ${p.proximoPaso ? `<div class="next-step-box"><strong>Próximo Paso:</strong> ${p.proximoPaso}</div>` : ''}
         ${p.descripcion ? `<div style="font-size:11px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:6px 8px; border-radius:4px; margin-top:6px; white-space:pre-wrap; max-height:110px; overflow-y:auto;">📝 <strong>Notas / Alcance:</strong>\n${p.descripcion}</div>` : ''}

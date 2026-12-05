@@ -22,6 +22,7 @@ function formatearProyectoRow(row) {
     solicitante: row.solicitante || '',
     responsable: row.responsable || '',
     dependencias: row.dependencias || '',
+    proveedorExterno: row.proveedor_externo || '',
     riesgos: row.riesgos || '',
     proximoHito: row.proximo_hito || '',
     proximoPaso: row.proximo_paso || '',
@@ -128,10 +129,10 @@ router.post('/', requireAuth, requireRole(['admin', 'pmo']), async (req, res) =>
       INSERT INTO proyectos (
         id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
         estado, prioridad, complejidad, solicitante, responsable, dependencias,
-        riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
+        proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
         creado_por, actualizado_por
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $22
       ) RETURNING *
     `;
 
@@ -160,6 +161,7 @@ router.post('/', requireAuth, requireRole(['admin', 'pmo']), async (req, res) =>
       p.solicitante ? p.solicitante.trim() : null,
       p.responsable ? p.responsable.trim() : null,
       p.dependencias ? p.dependencias.trim() : null,
+      p.proveedorExterno ? p.proveedorExterno.trim() : null,
       p.riesgos ? p.riesgos.trim() : null,
       p.proximoHito ? p.proximoHito.trim() : null,
       p.proximoPaso ? p.proximoPaso.trim() : null,
@@ -219,15 +221,16 @@ router.put('/:id', requireAuth, requireRole(['admin', 'pmo']), async (req, res) 
         solicitante = $11,
         responsable = $12,
         dependencias = $13,
-        riesgos = $14,
-        proximo_hito = $15,
-        proximo_paso = $16,
-        descripcion = $17,
-        hitos = COALESCE($18, hitos),
-        tickets = COALESCE($19, tickets),
-        actualizado_por = $20,
+        proveedor_externo = $14,
+        riesgos = $15,
+        proximo_hito = $16,
+        proximo_paso = $17,
+        descripcion = $18,
+        hitos = COALESCE($19, hitos),
+        tickets = COALESCE($20, tickets),
+        actualizado_por = $21,
         updated_at = NOW()
-      WHERE id = $21
+      WHERE id = $22
       RETURNING *
     `;
 
@@ -248,6 +251,7 @@ router.put('/:id', requireAuth, requireRole(['admin', 'pmo']), async (req, res) 
       p.solicitante !== undefined ? (p.solicitante ? p.solicitante.trim() : null) : anterior.solicitante,
       p.responsable !== undefined ? (p.responsable ? p.responsable.trim() : null) : anterior.responsable,
       p.dependencias !== undefined ? (p.dependencias ? p.dependencias.trim() : null) : anterior.dependencias,
+      p.proveedorExterno !== undefined ? (p.proveedorExterno ? p.proveedorExterno.trim() : null) : anterior.proveedor_externo,
       p.riesgos !== undefined ? (p.riesgos ? p.riesgos.trim() : null) : anterior.riesgos,
       p.proximoHito !== undefined ? (p.proximoHito ? p.proximoHito.trim() : null) : anterior.proximo_hito,
       p.proximoPaso !== undefined ? (p.proximoPaso ? p.proximoPaso.trim() : null) : anterior.proximo_paso,
@@ -398,10 +402,10 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
         INSERT INTO proyectos (
           id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
           estado, prioridad, complejidad, solicitante, responsable, dependencias,
-          riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
+          proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
           creado_por, actualizado_por
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $21
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $22
         ) ON CONFLICT (id) DO UPDATE SET
           proyecto = EXCLUDED.proyecto,
           expediente = EXCLUDED.expediente,
@@ -415,6 +419,7 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
           solicitante = EXCLUDED.solicitante,
           responsable = EXCLUDED.responsable,
           dependencias = EXCLUDED.dependencias,
+          proveedor_externo = EXCLUDED.proveedor_externo,
           riesgos = EXCLUDED.riesgos,
           proximo_hito = EXCLUDED.proximo_hito,
           proximo_paso = EXCLUDED.proximo_paso,
@@ -438,6 +443,7 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
         p.solicitante || null,
         p.responsable || null,
         p.dependencias || null,
+        p.proveedorExterno || null,
         p.riesgos || null,
         p.proximoHito || null,
         p.proximoPaso || null,

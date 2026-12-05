@@ -272,10 +272,21 @@
                 <input type="hidden" id="form_dependencias">
                 <div id="formDependenciasChips" class="ficha-platforms-chips"></div>
                 <div id="formDependenciasInputWrap" class="ficha-platform-input-wrap">
-                  <input type="text" id="formDependenciasAdder" list="listaPlataformasSugeridas" placeholder="Ej: Portal Empleo, ARSAT (Enter o coma para agregar)" onkeydown="manejarTeclaPlataformaModal(event)" onchange="manejarCambioPlataformaDatalist(this)">
-                  <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px;" onclick="agregarPlataformaDesdeInputModal()" title="Agregar plataforma">+</button>
+                  <input type="text" id="formDependenciasAdder" list="listaPlataformasSugeridas" placeholder="Ej: Portal Empleo, ARSAT (Enter o coma para agregar)" onkeydown="manejarTeclaChipModal(event, 'plataformas')" onchange="manejarCambioChipDatalist(this, 'plataformas')">
+                  <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px;" onclick="agregarChipDesdeInputModal('plataformas')" title="Agregar plataforma">+</button>
                 </div>
                 <datalist id="listaPlataformasSugeridas"></datalist>
+              </div>
+
+              <div class="form-group">
+                <label for="formProveedoresAdder">Proveedor Externo</label>
+                <input type="hidden" id="form_proveedorExterno">
+                <div id="formProveedoresChips" class="ficha-platforms-chips"></div>
+                <div id="formProveedoresInputWrap" class="ficha-platform-input-wrap">
+                  <input type="text" id="formProveedoresAdder" list="listaProveedoresSugeridos" placeholder="Ej: ARSAT, Randstad (Enter o coma para agregar)" onkeydown="manejarTeclaChipModal(event, 'proveedores')" onchange="manejarCambioChipDatalist(this, 'proveedores')">
+                  <button type="button" class="btn btn-outline" style="padding: 5px 10px; font-size: 12px;" onclick="agregarChipDesdeInputModal('proveedores')" title="Agregar proveedor externo">+</button>
+                </div>
+                <datalist id="listaProveedoresSugeridos"></datalist>
               </div>
 
               <div class="form-group">

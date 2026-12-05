@@ -3493,6 +3493,18 @@ body.role-lector input[type="checkbox"] {
   color: #67e8f9;
 }
 
+.ficha-provider-chip {
+  background: rgba(139, 92, 246, 0.12);
+  border-color: rgba(139, 92, 246, 0.3);
+  color: #6d28d9;
+}
+
+[data-theme="dark"] .ficha-provider-chip {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: rgba(167, 139, 250, 0.35);
+  color: #c4b5fd;
+}
+
 .btn-remove-chip {
   background: transparent;
   border: none;

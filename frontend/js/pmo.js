@@ -32,15 +32,23 @@ function parsearPlataformas(texto) {
     .filter(Boolean);
 }
 
-function obtenerPlataformasUnicasGlobales() {
+function obtenerListaUnicaPorCampo(campo) {
   const mapa = new Map();
   (proyectos || []).forEach(p => {
-    parsearPlataformas(p.dependencias).forEach(plat => {
-      const clave = plat.toLowerCase();
-      if (!mapa.has(clave)) mapa.set(clave, plat);
+    parsearPlataformas(p[campo]).forEach(val => {
+      const clave = val.toLowerCase();
+      if (!mapa.has(clave)) mapa.set(clave, val);
     });
   });
   return Array.from(mapa.values()).sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" }));
+}
+
+function obtenerPlataformasUnicasGlobales() {
+  return obtenerListaUnicaPorCampo("dependencias");
+}
+
+function obtenerProveedoresUnicosGlobales() {
+  return obtenerListaUnicaPorCampo("proveedorExterno");
 }
 
 function obtenerProyectosFiltrados() {
@@ -53,6 +61,7 @@ function obtenerProyectosFiltrados() {
       (p.responsable || "").toLowerCase().includes(texto) ||
       (p.solicitante || "").toLowerCase().includes(texto) ||
       (p.dependencias || "").toLowerCase().includes(texto) ||
+      (p.proveedorExterno || "").toLowerCase().includes(texto) ||
       (p.riesgos || "").toLowerCase().includes(texto) ||
       (p.expediente || "").toLowerCase().includes(texto) ||
       (p.descripcion || "").toLowerCase().includes(texto) ||
@@ -960,78 +969,110 @@ function renderizarTicketsPreviewModal(ticketsArr) {
   `).join('');
 }
 
-let plataformasModalActuales = [];
+const CHIP_FIELDS_CONFIG = {
+  plataformas: {
+    items: [],
+    chipsId: "formDependenciasChips",
+    hiddenId: "form_dependencias",
+    wrapId: "formDependenciasInputWrap",
+    adderId: "formDependenciasAdder",
+    chipClass: "ficha-platform-chip",
+    emptyText: "Sin plataformas vinculadas",
+    removeTitle: "Quitar plataforma",
+    getSugerencias: obtenerPlataformasUnicasGlobales
+  },
+  proveedores: {
+    items: [],
+    chipsId: "formProveedoresChips",
+    hiddenId: "form_proveedorExterno",
+    wrapId: "formProveedoresInputWrap",
+    adderId: "formProveedoresAdder",
+    chipClass: "ficha-platform-chip ficha-provider-chip",
+    emptyText: "Sin proveedor externo",
+    removeTitle: "Quitar proveedor",
+    getSugerencias: obtenerProveedoresUnicosGlobales
+  }
+};
 
-function renderizarPlataformasModal(soloLectura) {
-  const chipsContainer = document.getElementById("formDependenciasChips");
-  const hiddenInput = document.getElementById("form_dependencias");
-  const inputWrap = document.getElementById("formDependenciasInputWrap");
-  if (hiddenInput) hiddenInput.value = plataformasModalActuales.join(", ");
+function renderizarChipsCampoModal(tipoCampo, soloLectura) {
+  const cfg = CHIP_FIELDS_CONFIG[tipoCampo];
+  if (!cfg) return;
+  const chipsContainer = document.getElementById(cfg.chipsId);
+  const hiddenInput = document.getElementById(cfg.hiddenId);
+  const inputWrap = document.getElementById(cfg.wrapId);
+  if (hiddenInput) hiddenInput.value = cfg.items.join(", ");
   if (inputWrap) inputWrap.style.display = soloLectura ? "none" : "flex";
   if (!chipsContainer) return;
 
-  if (plataformasModalActuales.length === 0) {
-    chipsContainer.innerHTML = `<span class="text-muted" style="font-size:12px;">Sin plataformas vinculadas</span>`;
+  if (cfg.items.length === 0) {
+    chipsContainer.innerHTML = `<span class="text-muted" style="font-size:12px;">${cfg.emptyText}</span>`;
     return;
   }
 
-  chipsContainer.innerHTML = plataformasModalActuales.map((plat, idx) => {
-    const safePlat = plat.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  chipsContainer.innerHTML = cfg.items.map((val, idx) => {
+    const safeVal = val.replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return `
-      <span class="ficha-platform-chip">
-        <span>${safePlat}</span>
-        ${!soloLectura ? `<button type="button" class="btn-remove-chip" onclick="eliminarPlataformaModal(${idx})" title="Quitar plataforma">&times;</button>` : ''}
+      <span class="${cfg.chipClass}">
+        <span>${safeVal}</span>
+        ${!soloLectura ? `<button type="button" class="btn-remove-chip" onclick="eliminarChipModal('${tipoCampo}', ${idx})" title="${cfg.removeTitle}">&times;</button>` : ''}
       </span>
     `;
   }).join("");
 }
 
-function agregarPlataformasTextoModal(texto) {
+function agregarChipsTextoModal(tipoCampo, texto) {
+  const cfg = CHIP_FIELDS_CONFIG[tipoCampo];
+  if (!cfg) return;
   const nuevas = parsearPlataformas(texto);
   if (nuevas.length === 0) return;
   nuevas.forEach(item => {
-    if (!plataformasModalActuales.some(p => p.toLowerCase() === item.toLowerCase())) {
-      plataformasModalActuales.push(item);
+    if (!cfg.items.some(p => p.toLowerCase() === item.toLowerCase())) {
+      cfg.items.push(item);
     }
   });
   const form = document.getElementById("formProyecto");
   const soloLectura = form && form.dataset.readonly === "true";
-  renderizarPlataformasModal(soloLectura);
+  renderizarChipsCampoModal(tipoCampo, soloLectura);
 }
 
-function agregarPlataformaDesdeInputModal() {
-  const adder = document.getElementById("formDependenciasAdder");
+function agregarChipDesdeInputModal(tipoCampo) {
+  const cfg = CHIP_FIELDS_CONFIG[tipoCampo];
+  if (!cfg) return;
+  const adder = document.getElementById(cfg.adderId);
   if (!adder) return;
   const val = adder.value.trim();
   if (!val) return;
-  agregarPlataformasTextoModal(val);
+  agregarChipsTextoModal(tipoCampo, val);
   adder.value = "";
   adder.focus();
 }
 
-function manejarTeclaPlataformaModal(e) {
+function manejarTeclaChipModal(e, tipoCampo) {
   if (e.key === "Enter" || e.key === ",") {
     e.preventDefault();
-    agregarPlataformaDesdeInputModal();
+    agregarChipDesdeInputModal(tipoCampo);
   }
 }
 
-function manejarCambioPlataformaDatalist(inputEl) {
-  if (!inputEl) return;
+function manejarCambioChipDatalist(inputEl, tipoCampo) {
+  const cfg = CHIP_FIELDS_CONFIG[tipoCampo];
+  if (!cfg || !inputEl) return;
   const val = inputEl.value.trim();
   if (!val) return;
-  const existentes = obtenerPlataformasUnicasGlobales();
+  const existentes = cfg.getSugerencias();
   if (existentes.some(p => p.toLowerCase() === val.toLowerCase())) {
-    agregarPlataformasTextoModal(val);
+    agregarChipsTextoModal(tipoCampo, val);
     inputEl.value = "";
   }
 }
 
-function eliminarPlataformaModal(idx) {
-  plataformasModalActuales.splice(idx, 1);
+function eliminarChipModal(tipoCampo, idx) {
+  const cfg = CHIP_FIELDS_CONFIG[tipoCampo];
+  if (!cfg) return;
+  cfg.items.splice(idx, 1);
   const form = document.getElementById("formProyecto");
   const soloLectura = form && form.dataset.readonly === "true";
-  renderizarPlataformasModal(soloLectura);
+  renderizarChipsCampoModal(tipoCampo, soloLectura);
 }
 
 function aplicarModoFichaModal(soloLectura) {
@@ -1044,7 +1085,8 @@ function aplicarModoFichaModal(soloLectura) {
     el.disabled = soloLectura;
   });
 
-  renderizarPlataformasModal(soloLectura);
+  renderizarChipsCampoModal("plataformas", soloLectura);
+  renderizarChipsCampoModal("proveedores", soloLectura);
 
   const modoBadge = document.getElementById("modalProyectoModoBadge");
   if (modoBadge) {
@@ -1117,9 +1159,18 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
       .map(plat => `<option value="${plat.replace(/"/g, '&quot;')}"></option>`)
       .join("");
   }
-  plataformasModalActuales = [];
+  const datalistProveedores = document.getElementById("listaProveedoresSugeridos");
+  if (datalistProveedores) {
+    datalistProveedores.innerHTML = obtenerProveedoresUnicosGlobales()
+      .map(prov => `<option value="${prov.replace(/"/g, '&quot;')}"></option>`)
+      .join("");
+  }
+  CHIP_FIELDS_CONFIG.plataformas.items = [];
+  CHIP_FIELDS_CONFIG.proveedores.items = [];
   if (document.getElementById("formDependenciasAdder")) document.getElementById("formDependenciasAdder").value = "";
-  renderizarPlataformasModal(soloLectura);
+  if (document.getElementById("formProveedoresAdder")) document.getElementById("formProveedoresAdder").value = "";
+  renderizarChipsCampoModal("plataformas", soloLectura);
+  renderizarChipsCampoModal("proveedores", soloLectura);
 
   if (document.getElementById("form_tickets")) document.getElementById("form_tickets").value = "";
   renderizarTicketsPreviewModal([]);
@@ -1148,8 +1199,10 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
       sincronizarDirectorPillUI(Boolean(p.destacadoDirector), soloLectura);
       document.getElementById("form_solicitante").value = p.solicitante || "";
       document.getElementById("form_responsable").value = p.responsable || "";
-      plataformasModalActuales = parsearPlataformas(p.dependencias);
-      renderizarPlataformasModal(soloLectura);
+      CHIP_FIELDS_CONFIG.plataformas.items = parsearPlataformas(p.dependencias);
+      CHIP_FIELDS_CONFIG.proveedores.items = parsearPlataformas(p.proveedorExterno);
+      renderizarChipsCampoModal("plataformas", soloLectura);
+      renderizarChipsCampoModal("proveedores", soloLectura);
       document.getElementById("form_riesgos").value = p.riesgos || "";
       document.getElementById("form_proximoHito").value = p.proximoHito || "";
       if (document.getElementById("form_proximoPaso")) document.getElementById("form_proximoPaso").value = p.proximoPaso || "";
@@ -1189,12 +1242,15 @@ function guardarProyectoDesdeModal(e) {
     return;
   }
 
-  // Si el usuario escribió una plataforma y no apretó Enter antes de guardar, incorporarla automáticamente
-  const adderPlat = document.getElementById("formDependenciasAdder");
-  if (adderPlat && adderPlat.value.trim()) {
-    agregarPlataformasTextoModal(adderPlat.value);
-    adderPlat.value = "";
-  }
+  // Si el usuario escribió una plataforma o proveedor y no apretó Enter antes de guardar, incorporarlo automáticamente
+  ["plataformas", "proveedores"].forEach(tipoCampo => {
+    const cfg = CHIP_FIELDS_CONFIG[tipoCampo];
+    const adderEl = document.getElementById(cfg.adderId);
+    if (adderEl && adderEl.value.trim()) {
+      agregarChipsTextoModal(tipoCampo, adderEl.value);
+      adderEl.value = "";
+    }
+  });
 
   const datos = {
     proyecto: nombre,
@@ -1212,6 +1268,7 @@ function guardarProyectoDesdeModal(e) {
     solicitante: document.getElementById("form_solicitante").value.trim(),
     responsable: document.getElementById("form_responsable").value.trim(),
     dependencias: document.getElementById("form_dependencias").value.trim(),
+    proveedorExterno: document.getElementById("form_proveedorExterno") ? document.getElementById("form_proveedorExterno").value.trim() : "",
     riesgos: document.getElementById("form_riesgos").value.trim(),
     proximoHito: document.getElementById("form_proximoHito").value.trim(),
     proximoPaso: document.getElementById("form_proximoPaso").value.trim(),

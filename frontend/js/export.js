@@ -29,6 +29,7 @@ function exportarExcel() {
       "Solicitante": p.solicitante || "",
       "Responsable": p.responsable || "",
       "Plataformas / Sistemas": p.dependencias || "",
+      "Proveedor Externo": p.proveedorExterno || "",
       "Riesgos": p.riesgos || "",
       "Próximo Hito": p.proximoHito || "",
       "Próximo Paso": p.proximoPaso || "",

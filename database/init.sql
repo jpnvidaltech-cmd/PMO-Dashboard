@@ -34,6 +34,7 @@ CREATE TABLE IF NOT EXISTS proyectos (
     solicitante VARCHAR(150),
     responsable VARCHAR(150),
     dependencias TEXT,
+    proveedor_externo TEXT,
     riesgos TEXT,
     proximo_hito TEXT,
     proximo_paso TEXT,
