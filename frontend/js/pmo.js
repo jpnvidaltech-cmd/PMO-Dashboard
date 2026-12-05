@@ -198,19 +198,23 @@ function renderFilasTabla(proyectosFiltrados) {
           ${p.proximoHito ? `<div class="pmo-resp-hito" title="${p.proximoHito.replace(/"/g, '&quot;')}">🎯 ${p.proximoHito}</div>` : ''}
         </td>
         <td style="text-align:right;">
-          <div class="pmo-actions-cell">
-            <button type="button" class="pmo-row-action-btn" title="Observar detalle completo (Solo lectura)" onclick="verProyecto('${idKey}')">
-              <span class="material-symbols-outlined">visibility</span>
-            </button>
-            <button type="button" class="pmo-row-action-btn" title="Tarjeta Kanban / Hitos" onclick="abrirModalTarjetaKanban('${idKey}')">
-              <span class="material-symbols-outlined">view_kanban</span>
-            </button>
-            <button type="button" class="pmo-row-action-btn rbac-write" title="Editar iniciativa" onclick="editarProyecto('${idKey}')">
-              <span class="material-symbols-outlined">edit</span>
-            </button>
-            <button type="button" class="pmo-row-action-btn is-danger rbac-write" title="Eliminar iniciativa" onclick="eliminarProyecto('${idKey}')">
-              <span class="material-symbols-outlined">delete</span>
-            </button>
+          <div class="pmo-actions-grid">
+            <div class="pmo-actions-row">
+              <button type="button" class="pmo-row-action-btn" title="Observar detalle completo (Solo lectura)" onclick="verProyecto('${idKey}')">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+              <button type="button" class="pmo-row-action-btn" title="Tarjeta Kanban / Hitos" onclick="abrirModalTarjetaKanban('${idKey}')">
+                <span class="material-symbols-outlined">view_kanban</span>
+              </button>
+            </div>
+            <div class="pmo-actions-row rbac-write">
+              <button type="button" class="pmo-row-action-btn" title="Editar iniciativa" onclick="editarProyecto('${idKey}')">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+              <button type="button" class="pmo-row-action-btn is-danger" title="Eliminar iniciativa" onclick="eliminarProyecto('${idKey}')">
+                <span class="material-symbols-outlined">delete</span>
+              </button>
+            </div>
           </div>
         </td>
       </tr>
@@ -791,7 +795,7 @@ function renderPMO(forzarReconstruccion = false) {
                 <th style="width:10%;" class="th-sortable ${columnaOrden === 'id' ? 'sorted-' + direccionOrden : ''}" data-col="id" onclick="ordenarPMO('id')" title="Ordenar por ID">
                   ID y Foco <span class="sort-icon">${obtenerIconoOrden('id')}</span>
                 </th>
-                <th style="width:28%;" class="th-sortable ${columnaOrden === 'proyecto' ? 'sorted-' + direccionOrden : ''}" data-col="proyecto" onclick="ordenarPMO('proyecto')" title="Ordenar por Iniciativa">
+                <th style="width:31%;" class="th-sortable ${columnaOrden === 'proyecto' ? 'sorted-' + direccionOrden : ''}" data-col="proyecto" onclick="ordenarPMO('proyecto')" title="Ordenar por Iniciativa">
                   Iniciativa <span class="sort-icon">${obtenerIconoOrden('proyecto')}</span>
                 </th>
                 <th style="width:14%;" class="th-sortable ${columnaOrden === 'tipo' ? 'sorted-' + direccionOrden : ''}" data-col="tipo" onclick="ordenarPMO('tipo')" title="Ordenar por Tipo">
@@ -802,7 +806,7 @@ function renderPMO(forzarReconstruccion = false) {
                   Prioridad <span class="sort-icon">${obtenerIconoOrden('prioridad')}</span>
                 </th>
                 <th style="width:14%;">Responsable &amp; Hito</th>
-                <th style="width:10%; text-align:right;">Acciones</th>
+                <th style="width:7%; text-align:right;">Acciones</th>
               </tr>
             </thead>
             <tbody id="pmoTableBody">

@@ -2825,6 +2825,19 @@ body.role-lector input[type="checkbox"] {
   gap: 2px;
 }
 
+.pmo-actions-grid {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.pmo-actions-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
 .pmo-row-action-btn {
   width: 28px;
   height: 28px;
