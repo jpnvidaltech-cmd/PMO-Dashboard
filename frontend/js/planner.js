@@ -106,12 +106,18 @@ function renderPlanner() {
 function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
   const hitos = p.hitos || { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false };
   const fases = obtenerFasesPorTipo(p.tipo);
+  const extras = Array.isArray(hitos.extras) ? hitos.extras : [];
+  const puedeEditar = typeof window.API === "undefined" || window.API.hasRole(['admin', 'pmo']);
 
   let completados = 0;
   fases.forEach(f => {
     if (hitos[f.key]) completados++;
   });
-  const porcentaje = Math.round((completados / fases.length) * 100);
+  extras.forEach(t => {
+    if (t.done) completados++;
+  });
+  const totalItems = fases.length + extras.length;
+  const porcentaje = totalItems > 0 ? Math.round((completados / totalItems) * 100) : 0;
   const compClass = (p.complejidad || '').toLowerCase().replace(/\s+/g, '-');
   const esCumplimiento = (p.tipo || '').toLowerCase().includes('cumplimiento') || (p.tipo || '').toLowerCase().includes('oficio');
   const codigo = p.codigo || (typeof obtenerCodigoId === 'function' ? obtenerCodigoId(p, indexMaster) : 'REQ');
@@ -148,13 +154,55 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
             <input 
               type="checkbox" 
               ${hitos[f.key] ? 'checked' : ''} 
-              ${(typeof window.API !== 'undefined' && !window.API.hasRole(['admin', 'pmo'])) ? 'disabled' : ''}
+              ${!puedeEditar ? 'disabled' : ''}
               onchange="actualizarHito(${indexMaster}, '${f.key}', this.checked, ${esModal})"
             />
             <span class="custom-check"></span>
             <span>${f.label}</span>
           </label>
         `).join('')}
+      </div>
+
+      <!-- Checklist de Fases / Tareas Adicionales (Terceros / Externos) -->
+      <div class="planner-extras-section">
+        <div class="planner-extras-header">
+          <span class="planner-extras-title">📌 Fases / Tareas Adicionales (${extras.filter(t => t.done).length}/${extras.length})</span>
+          <button type="button" class="btn-add-ticket-trigger rbac-write" onclick="mostrarInputTareaExtra(${indexMaster}, ${esModal})" title="Agregar fase o dependencia de tercero">+ Fase / Tarea</button>
+        </div>
+        ${extras.length > 0 ? `
+          <div class="planner-checklist planner-extras-list">
+            ${extras.map(t => {
+              const safeId = String(t.id).replace(/'/g, "\\'");
+              const safeLabel = String(t.label || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+              return `
+                <div class="extra-task-row">
+                  <label class="checkbox-item ${t.done ? 'checked' : ''}" style="flex:1; margin:0;">
+                    <input
+                      type="checkbox"
+                      ${t.done ? 'checked' : ''}
+                      ${!puedeEditar ? 'disabled' : ''}
+                      onchange="toggleTareaExtra(${indexMaster}, '${safeId}', this.checked, ${esModal})"
+                    />
+                    <span class="custom-check"></span>
+                    <span>${safeLabel}</span>
+                  </label>
+                  <button type="button" class="btn-remove-extra rbac-write" title="Eliminar tarea adicional" onclick="eliminarTareaExtra(${indexMaster}, '${safeId}', ${esModal})">&times;</button>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        ` : `<div class="tickets-empty-text" style="font-size:11px; margin-bottom:4px;">Sin tareas adicionales registradas</div>`}
+        <div class="planner-ticket-input-box" id="extraTaskInputBox-${esModal ? 'modal' : indexMaster}" style="display:none;">
+          <input
+            type="text"
+            class="ticket-inline-input"
+            placeholder="Ej: Aprobación ARSAT, Dictamen Legal..."
+            id="extraTaskInput-${esModal ? 'modal' : indexMaster}"
+            onkeydown="if(event.key === 'Enter'){ event.preventDefault(); guardarNuevaTareaExtra(${indexMaster}, ${esModal}); } if(event.key === 'Escape'){ ocultarInputTareaExtra(${indexMaster}, ${esModal}); }"
+          />
+          <button type="button" class="btn-ticket-confirm" title="Confirmar" onclick="guardarNuevaTareaExtra(${indexMaster}, ${esModal})">✓</button>
+          <button type="button" class="btn-ticket-cancel" title="Cancelar" onclick="ocultarInputTareaExtra(${indexMaster}, ${esModal})">✕</button>
+        </div>
       </div>
 
       <div class="planner-footer">
@@ -328,4 +376,107 @@ function eliminarTicket(indexMaster, ticketIndex, esModal) {
     mostrarToast(`Ticket ${ticketEliminado} eliminado.`, "info");
   }
   refrescarTarjeta(indexMaster, esModal);
+}
+
+// Gestión de Fases / Tareas Adicionales en Tarjetas Kanban
+function mostrarInputTareaExtra(indexMaster, esModal) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Acceso denegado: Su rol es de solo lectura.", "error");
+    }
+    return;
+  }
+  const box = document.getElementById(`extraTaskInputBox-${esModal ? 'modal' : indexMaster}`);
+  const input = document.getElementById(`extraTaskInput-${esModal ? 'modal' : indexMaster}`);
+  if (box) box.style.display = "flex";
+  if (input) {
+    input.focus();
+    input.select();
+  }
+}
+
+function ocultarInputTareaExtra(indexMaster, esModal) {
+  const box = document.getElementById(`extraTaskInputBox-${esModal ? 'modal' : indexMaster}`);
+  const input = document.getElementById(`extraTaskInput-${esModal ? 'modal' : indexMaster}`);
+  if (box) box.style.display = "none";
+  if (input) input.value = "";
+}
+
+function guardarNuevaTareaExtra(indexMaster, esModal) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Acceso denegado: Su rol es de solo lectura.", "error");
+    }
+    return;
+  }
+  if (indexMaster === -1 || !proyectos[indexMaster]) return;
+
+  const input = document.getElementById(`extraTaskInput-${esModal ? 'modal' : indexMaster}`);
+  if (!input) return;
+
+  const label = input.value.trim();
+  if (!label) {
+    ocultarInputTareaExtra(indexMaster, esModal);
+    return;
+  }
+
+  if (!proyectos[indexMaster].hitos) {
+    proyectos[indexMaster].hitos = { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false };
+  }
+  if (!Array.isArray(proyectos[indexMaster].hitos.extras)) {
+    proyectos[indexMaster].hitos.extras = [];
+  }
+
+  proyectos[indexMaster].hitos.extras.push({
+    id: `ext-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    label,
+    done: false
+  });
+
+  guardar();
+  if (typeof mostrarToast === "function") {
+    mostrarToast(`Tarea "${label}" agregada a [${proyectos[indexMaster].codigo || 'REQ'}].`, "success");
+  }
+  refrescarTarjeta(indexMaster, esModal);
+  if (typeof renderDashboard === "function") renderDashboard();
+}
+
+function toggleTareaExtra(indexMaster, extraId, valor, esModal) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Modo solo lectura: No tienes permisos para modificar tareas.", "error");
+    }
+    renderPlanner();
+    return;
+  }
+  if (indexMaster === -1 || !proyectos[indexMaster] || !proyectos[indexMaster].hitos || !Array.isArray(proyectos[indexMaster].hitos.extras)) return;
+
+  const tarea = proyectos[indexMaster].hitos.extras.find(t => String(t.id) === String(extraId));
+  if (!tarea) return;
+
+  tarea.done = Boolean(valor);
+  guardar();
+  refrescarTarjeta(indexMaster, esModal);
+  if (typeof renderDashboard === "function") renderDashboard();
+}
+
+function eliminarTareaExtra(indexMaster, extraId, esModal) {
+  if (typeof window.API !== "undefined" && !window.API.hasRole(['admin', 'pmo'])) {
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Acceso denegado: Su rol es de solo lectura.", "error");
+    }
+    return;
+  }
+  if (indexMaster === -1 || !proyectos[indexMaster] || !proyectos[indexMaster].hitos || !Array.isArray(proyectos[indexMaster].hitos.extras)) return;
+
+  const idx = proyectos[indexMaster].hitos.extras.findIndex(t => String(t.id) === String(extraId));
+  if (idx === -1) return;
+
+  const [eliminada] = proyectos[indexMaster].hitos.extras.splice(idx, 1);
+  guardar();
+  if (typeof mostrarToast === "function") {
+    mostrarToast(`Tarea "${eliminada.label}" eliminada.`, "info");
+  }
+  refrescarTarjeta(indexMaster, esModal);
+  if (typeof renderDashboard === "function") renderDashboard();
 }

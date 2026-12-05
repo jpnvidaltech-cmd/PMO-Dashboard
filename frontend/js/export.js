@@ -39,7 +39,10 @@ function exportarExcel() {
       "Fase 2": p.hitos && p.hitos.funcional ? "Completado" : "Pendiente",
       "Fase 3": p.hitos && p.hitos.desarrollo ? "Completado" : "Pendiente",
       "Fase 4": esDesarrollo ? (p.hitos && p.hitos.testeo ? "Completado" : "Pendiente") : (p.hitos && p.hitos.testeo ? "Completado" : "Pendiente"),
-      "Fase 5": p.hitos && p.hitos.produccion ? "Completado" : "Pendiente"
+      "Fase 5": p.hitos && p.hitos.produccion ? "Completado" : "Pendiente",
+      "Tareas Adicionales": (p.hitos && Array.isArray(p.hitos.extras) && p.hitos.extras.length > 0)
+        ? `${p.hitos.extras.filter(t => t.done).length}/${p.hitos.extras.length} (${p.hitos.extras.map(t => `${t.done ? '✓' : '○'} ${t.label}`).join('; ')})`
+        : "-"
     };
   });
 
