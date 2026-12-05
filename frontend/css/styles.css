@@ -2031,3 +2031,39 @@ body.role-lector input[type="checkbox"] {
 [data-theme="dark"] div[style*="#1d4ed8"] {
   color: #93c5fd !important;
 }
+
+/* Recuadro de Modales, Botón "✕", Labels y Bloque Director en Modo Oscuro */
+[data-theme="dark"] .modal-content {
+  background: #111827;
+  border: 1px solid #334155;
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(148, 163, 184, 0.08);
+}
+
+[data-theme="dark"] .modal-header,
+[data-theme="dark"] .modal-footer {
+  background: #161f30;
+  border-color: #263244;
+}
+
+[data-theme="dark"] .btn-icon,
+[data-theme="dark"] .modal-header .btn-icon {
+  color: #e2e8f0;
+}
+
+[data-theme="dark"] .modal-header .btn-icon:hover {
+  background: #243249;
+  color: #ffffff;
+}
+
+[data-theme="dark"] .form-group label {
+  color: #cbd5e1;
+}
+
+[data-theme="dark"] .form-group[style*="#faf5ff"] {
+  background: rgba(139, 92, 246, 0.12) !important;
+  border-color: rgba(167, 139, 250, 0.3) !important;
+}
+
+[data-theme="dark"] .form-group label[style*="#6b21a8"] {
+  color: #ddd6fe !important;
+}
