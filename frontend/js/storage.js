@@ -616,7 +616,7 @@ function obtenerClaseArea(area) {
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "");
 
-  if (norm.includes("ministerio")) return "area-tone-indigo";
+  if (norm.includes("ministerio")) return "area-tone-gold";
   if (norm.includes("trabajo")) return "area-tone-blue";
   if (norm.includes("empleo")) return "area-tone-emerald";
   if (norm.includes("educacion") || norm.includes("inet")) return "area-tone-purple";
