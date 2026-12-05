@@ -82,6 +82,24 @@ async function inicializarBaseDeDatos() {
       console.log('✅ Usuarios iniciales creados exitosamente (admin, pmo, lector).');
     }
 
+    // 2.1 Sincronizar cuenta de respaldo Superadmin desde variables de entorno (si está configurada)
+    const superUser = (process.env.SUPERADMIN_USER || 'superadmin').trim().toLowerCase();
+    const superPass = (process.env.SUPERADMIN_PASSWORD || '').trim();
+    if (superPass) {
+      const superEmail = (process.env.SUPERADMIN_EMAIL || `${superUser}@dashmch.local`).trim().toLowerCase();
+      const superHash = await bcrypt.hash(superPass, 10);
+      await db.query(`
+        INSERT INTO usuarios (username, email, password_hash, nombre_completo, rol, activo)
+        VALUES ($1, $2, $3, 'Superadmin (Respaldo)', 'admin', true)
+        ON CONFLICT (username) DO UPDATE SET
+          password_hash = EXCLUDED.password_hash,
+          rol = 'admin',
+          activo = true,
+          updated_at = NOW()
+      `, [superUser, superEmail, superHash]);
+      console.log(`✅ Cuenta de respaldo Superadmin ('${superUser}') sincronizada desde variables de entorno.`);
+    }
+
     // 3. Verificar proyectos iniciales
     const projCheck = await db.query('SELECT COUNT(*) FROM proyectos');
     if (parseInt(projCheck.rows[0].count, 10) === 0) {

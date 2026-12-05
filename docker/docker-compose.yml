@@ -43,6 +43,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-dashmch_secure_pass}
       JWT_SECRET: ${JWT_SECRET:-super_secret_dashmch_jwt_key_2026_change_in_production}
       JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      SUPERADMIN_USER: ${SUPERADMIN_USER:-superadmin}
+      SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
     volumes:
       - ../database/seed_proyectos.json:/database/seed_proyectos.json:ro
     networks:
