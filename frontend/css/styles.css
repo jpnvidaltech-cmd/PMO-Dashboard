@@ -3840,6 +3840,50 @@ body.role-lector input[type="checkbox"] {
   color: var(--text-muted);
 }
 
+.gantt-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  flex-shrink: 0;
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.gantt-tree-row:hover .gantt-row-actions,
+.gantt-tree-row:focus-within .gantt-row-actions {
+  opacity: 1;
+}
+
+.gantt-row-action-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.gantt-row-action-btn:hover {
+  background: rgba(59, 130, 246, 0.12);
+  border-color: rgba(59, 130, 246, 0.25);
+  color: #2563eb;
+}
+
+[data-theme="dark"] .gantt-row-action-btn:hover {
+  color: #93c5fd;
+}
+
+.gantt-row-action-btn .material-symbols-outlined {
+  font-size: 14px;
+}
+
 /* Panel Derecho: Timeline */
 .gantt-right-pane {
   flex: 1;

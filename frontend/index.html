@@ -564,6 +564,85 @@
     </div>
   </div>
 
+  <!-- MODAL: Editor de Etapa / Subtarea Gantt (Admin / PMO) -->
+  <div class="modal-overlay" id="modalGanttItem">
+    <div class="modal-content" style="max-width: 560px;">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalGanttItemTitulo">Editar Tarea Gantt</h2>
+          <small class="text-muted" id="modalGanttItemSubtitulo">Actualiza el avance, fechas o responsable</small>
+        </div>
+        <button type="button" class="btn-icon" onclick="cerrarModalGanttItem()" aria-label="Cerrar modal">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="formGanttItem" onsubmit="guardarItemGanttModal(event)">
+        <input type="hidden" id="ganttItemEditId">
+        <input type="hidden" id="ganttItemPadreId">
+        <input type="hidden" id="ganttItemEsEtapa">
+
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+          <div style="display:flex; align-items:center; gap:10px;">
+            <span class="badge-mono-code" id="ganttItemIdBadge" style="font-size:12px;">1.1</span>
+            <span class="text-muted" id="ganttItemTipoLabel" style="font-size:12px;">Subtarea</span>
+          </div>
+
+          <div class="form-group">
+            <label for="ganttItemTarea">Nombre de la Etapa / Subtarea *</label>
+            <input type="text" id="ganttItemTarea" required placeholder="Ej: Desarrollo de APIs de integración">
+          </div>
+
+          <div class="form-group">
+            <label for="ganttItemResponsable">Responsable</label>
+            <input type="text" id="ganttItemResponsable" placeholder="Ej: Equipo Técnico / Dev Backend">
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 110px 1fr; gap:12px;">
+            <div class="form-group">
+              <label for="ganttItemInicio" id="ganttItemInicioLabel">Inicio</label>
+              <input type="date" id="ganttItemInicio" onchange="recalcularDuracionModalGantt()">
+            </div>
+            <div class="form-group">
+              <label for="ganttItemDuracion">Duración (d)</label>
+              <input type="number" id="ganttItemDuracion" min="1" placeholder="Ej: 5" onchange="recalcularFinDesdeDuracionModalGantt()">
+            </div>
+            <div class="form-group">
+              <label for="ganttItemFin" id="ganttItemFinLabel">Fin</label>
+              <input type="date" id="ganttItemFin" onchange="recalcularDuracionModalGantt()">
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns: 1fr 1fr; gap:12px;">
+            <div class="form-group">
+              <label for="ganttItemAvance">% Avance (0 - 100)</label>
+              <input type="number" id="ganttItemAvance" min="0" max="100" step="1" value="0" oninput="sincronizarEstadoDesdeAvanceGantt()">
+            </div>
+            <div class="form-group">
+              <label for="ganttItemEstado">Estado</label>
+              <select id="ganttItemEstado">
+                <option value="Pendiente">Pendiente</option>
+                <option value="En curso">En curso</option>
+                <option value="Completada">Completada</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer" style="justify-content:space-between;">
+          <button type="button" id="btnEliminarGanttItem" class="btn btn-outline" style="color:#dc2626; display:none;" onclick="eliminarItemGanttModal()">
+            <span class="material-symbols-outlined" style="font-size:16px;">delete</span>
+            <span>Eliminar</span>
+          </button>
+          <div style="display:flex; gap:8px; margin-left:auto;">
+            <button type="button" class="btn btn-outline" onclick="cerrarModalGanttItem()">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar cambios</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- Contenedor de Notificaciones Toast -->
   <div id="toastContainer" class="toast-container"></div>
 

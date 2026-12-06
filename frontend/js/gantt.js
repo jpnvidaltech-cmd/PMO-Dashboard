@@ -272,37 +272,66 @@ function parsearPlanillaGantt(arrayBuffer) {
   }
 
   // Si una Etapa padre no tiene fechas/días, inferirlas desde sus subtareas
-  items.filter(it => it.esEtapa).forEach(etapa => {
-    const hijas = items.filter(sub => !sub.esEtapa && sub.padreId === etapa.id);
-    if (hijas.length > 0) {
-      const inicios = hijas.map(h => h.inicio).filter(Boolean).sort();
-      const fines = hijas.map(h => h.fin).filter(Boolean).sort();
-      if (!etapa.inicio && inicios.length > 0) etapa.inicio = inicios[0];
-      if (!etapa.fin && fines.length > 0) etapa.fin = fines[fines.length - 1];
-
-      const iniciosRel = hijas.map(h => h.inicioRel).filter(v => v !== null && v !== undefined);
-      const finesRel = hijas.map(h => h.finRel).filter(v => v !== null && v !== undefined);
-      if (etapa.inicioRel === null && iniciosRel.length > 0) etapa.inicioRel = Math.min(...iniciosRel);
-      if (etapa.finRel === null && finesRel.length > 0) etapa.finRel = Math.max(...finesRel);
-
-      if (!etapa.duracion && etapa.inicio && etapa.fin) {
-        etapa.duracion = Math.max(1, diferenciaDiasIso(etapa.inicio, etapa.fin) + 1);
-      } else if (!etapa.duracion && etapa.inicioRel !== null && etapa.finRel !== null) {
-        etapa.duracion = Math.max(1, etapa.finRel - etapa.inicioRel + 1);
-      }
-
-      if (etapa.avance === 0 && hijas.some(h => h.avance > 0)) {
-        const prom = Math.round(hijas.reduce((acc, h) => acc + h.avance, 0) / hijas.length);
-        etapa.avance = prom;
-      }
-    }
-  });
+  recalcularEtapasPadreGantt(items, { forzarDesdeHijas: false });
 
   return {
     actualizadoAt: new Date().toISOString(),
     modo,
+    editadoManualmente: false,
     items
   };
+}
+
+/**
+ * Recalcula fechas/días, duración, % avance y estado de etapas padre desde sus subtareas
+ */
+function recalcularEtapasPadreGantt(items, { forzarDesdeHijas = true } = {}) {
+  items.filter(it => it.esEtapa).forEach(etapa => {
+    const hijas = items.filter(sub => !sub.esEtapa && sub.padreId === etapa.id);
+    if (hijas.length === 0) return;
+
+    const inicios = hijas.map(h => h.inicio).filter(Boolean).sort();
+    const fines = hijas.map(h => h.fin).filter(Boolean).sort();
+    if ((forzarDesdeHijas || !etapa.inicio) && inicios.length > 0) etapa.inicio = inicios[0];
+    if ((forzarDesdeHijas || !etapa.fin) && fines.length > 0) etapa.fin = fines[fines.length - 1];
+
+    const iniciosRel = hijas.map(h => h.inicioRel).filter(v => v !== null && v !== undefined);
+    const finesRel = hijas.map(h => h.finRel).filter(v => v !== null && v !== undefined);
+    if ((forzarDesdeHijas || etapa.inicioRel === null || etapa.inicioRel === undefined) && iniciosRel.length > 0) {
+      etapa.inicioRel = Math.min(...iniciosRel);
+    }
+    if ((forzarDesdeHijas || etapa.finRel === null || etapa.finRel === undefined) && finesRel.length > 0) {
+      etapa.finRel = Math.max(...finesRel);
+    }
+
+    if ((forzarDesdeHijas || !etapa.duracion) && etapa.inicio && etapa.fin) {
+      etapa.duracion = Math.max(1, diferenciaDiasIso(etapa.inicio, etapa.fin) + 1);
+    } else if ((forzarDesdeHijas || !etapa.duracion) && etapa.inicioRel !== null && etapa.inicioRel !== undefined && etapa.finRel !== null && etapa.finRel !== undefined) {
+      etapa.duracion = Math.max(1, etapa.finRel - etapa.inicioRel + 1);
+    }
+
+    if (forzarDesdeHijas || (etapa.avance === 0 && hijas.some(h => h.avance > 0))) {
+      const prom = Math.round(hijas.reduce((acc, h) => acc + (Number(h.avance) || 0), 0) / hijas.length);
+      etapa.avance = prom;
+      if (forzarDesdeHijas) {
+        etapa.estado = prom >= 100 ? "Completada" : prom > 0 ? "En curso" : "Pendiente";
+      }
+    }
+  });
+}
+
+function puedeEditarGanttActual() {
+  return typeof window.API === "undefined" || !window.API.isAuthenticated() || window.API.hasRole(["admin", "pmo"]);
+}
+
+async function persistirGanttProyecto(proyecto, nuevoGantt) {
+  if (typeof window.API !== "undefined" && window.API.isAuthenticated() && window.API.hasRole(["admin", "pmo"])) {
+    await window.API.Proyectos.updateGantt(proyecto.id, nuevoGantt);
+  }
+  proyecto.gantt = nuevoGantt;
+  if (typeof STORAGE_KEY !== "undefined") {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(proyectos));
+  }
 }
 
 /**
@@ -358,14 +387,15 @@ async function manejarSubidaGantt(event) {
     const ganttData = parsearPlanillaGantt(buffer);
     ganttData.archivoOrigen = file.name; // Solo metadato informativo del nombre
 
-    proyecto.gantt = ganttData;
+    if (proyecto.gantt && proyecto.gantt.editadoManualmente) {
+      const okReemplazar = confirm(
+        `El Gantt actual de [${proyecto.codigo}] tiene modificaciones manuales realizadas desde el tablero.\n\n` +
+        `Si continúas, se reemplazará por el contenido de "${file.name}". ¿Deseas continuar?`
+      );
+      if (!okReemplazar) return;
+    }
 
-    if (typeof window.API !== "undefined" && window.API.isAuthenticated() && window.API.hasRole(["admin", "pmo"])) {
-      await window.API.Proyectos.updateGantt(proyecto.id, ganttData);
-    }
-    if (typeof STORAGE_KEY !== "undefined") {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(proyectos));
-    }
+    await persistirGanttProyecto(proyecto, ganttData);
 
     const cantEtapas = ganttData.items.filter(i => i.esEtapa).length;
     const cantSubs = ganttData.items.filter(i => !i.esEtapa).length;
@@ -376,7 +406,7 @@ async function manejarSubidaGantt(event) {
     renderGantt();
     if (typeof actualizarFilasPMO === "function") actualizarFilasPMO();
   } catch (err) {
-    alert("No se pudo procesar la planilla Gantt: " + err.message);
+    alert("No se pudo procesar o guardar la planilla Gantt (se mantuvo el cronograma anterior): " + err.message);
   }
 }
 
@@ -487,6 +517,7 @@ function renderGantt() {
   const proyecto = proyectos.find(p => (p.id || p.codigo) === ganttProyectoSeleccionadoId) || proyectos[0];
   const conGanttCount = proyectos.filter(p => p.gantt && Array.isArray(p.gantt.items) && p.gantt.items.length > 0).length;
   const ganttData = proyecto.gantt && Array.isArray(proyecto.gantt.items) ? proyecto.gantt : null;
+  const puedeEditar = puedeEditarGanttActual();
 
   let cuerpoHtml = "";
 
@@ -496,14 +527,20 @@ function renderGantt() {
         <span class="material-symbols-outlined gantt-empty-icon">view_timeline</span>
         <h3>Este proyecto aún no tiene un cronograma Gantt</h3>
         <p class="text-muted">
-          Importa un archivo <strong>.xlsx</strong>, <strong>.xls</strong> o <strong>.csv</strong> con las columnas modelo (ID entero para Etapas, ID decimal para Subtareas). El archivo se procesa temporalmente en tu navegador y solo se guardan los datos.
+          Importa un archivo <strong>.xlsx</strong>, <strong>.xls</strong> o <strong>.csv</strong> con las columnas modelo (ID entero para Etapas, ID decimal para Subtareas) o crea etapas manualmente desde el tablero.
         </p>
         <div class="gantt-empty-actions">
-          <label class="btn btn-primary rbac-write" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
-            <span class="material-symbols-outlined">upload_file</span>
-            <span>Subir Planilla Gantt</span>
-            <input type="file" style="display:none;" accept=".xlsx,.xls,.csv" onchange="manejarSubidaGantt(event)">
-          </label>
+          ${puedeEditar ? `
+            <label class="btn btn-primary rbac-write" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;">
+              <span class="material-symbols-outlined">upload_file</span>
+              <span>Subir Planilla Gantt</span>
+              <input type="file" style="display:none;" accept=".xlsx,.xls,.csv" onchange="manejarSubidaGantt(event)">
+            </label>
+            <button type="button" class="btn btn-outline rbac-write" style="display:inline-flex; align-items:center; gap:6px;" onclick="abrirModalNuevaEtapaGantt()">
+              <span class="material-symbols-outlined">add_task</span>
+              <span>Crear Gantt Manual</span>
+            </button>
+          ` : ''}
           <button type="button" class="btn btn-outline" style="display:inline-flex; align-items:center; gap:6px;" onclick="descargarPlantillaGantt()">
             <span class="material-symbols-outlined">download</span>
             <span>Descargar Plantilla Modelo</span>
@@ -521,7 +558,7 @@ function renderGantt() {
       <div class="pmo-section-header">
         <div>
           <h2>Cronograma Gantt de Iniciativas (${conGanttCount} con Gantt)</h2>
-          <p>Visualización jerárquica por etapas y subtareas importada desde Excel o CSV sin almacenar archivos en el servidor.</p>
+          <p>Visualización jerárquica por etapas y subtareas importada desde Excel o editada directamente en el tablero.</p>
         </div>
         <div class="gantt-toolbar-actions">
           <button type="button" class="btn btn-outline" style="display:inline-flex; align-items:center; gap:6px;" onclick="descargarPlantillaGantt()" title="Descargar plantilla modelo .xlsx">
@@ -529,13 +566,27 @@ function renderGantt() {
             <span>Plantilla</span>
           </button>
 
-          <label class="btn btn-primary rbac-write" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;" title="Importar o reemplazar cronograma (.xlsx, .xls, .csv)">
-            <span class="material-symbols-outlined" style="font-size:17px;">upload_file</span>
-            <span>${ganttData ? 'Actualizar Gantt' : 'Subir Gantt'}</span>
-            <input type="file" style="display:none;" accept=".xlsx,.xls,.csv" onchange="manejarSubidaGantt(event)">
-          </label>
-
           ${ganttData ? `
+            <button type="button" class="btn btn-outline" style="display:inline-flex; align-items:center; gap:6px;" onclick="exportarGanttExcelActual()" title="Exportar el Gantt actual con sus avances a Excel (.xlsx)">
+              <span class="material-symbols-outlined" style="font-size:17px;">file_save</span>
+              <span>Exportar Excel</span>
+            </button>
+          ` : ''}
+
+          ${puedeEditar ? `
+            <button type="button" class="btn btn-outline rbac-write" style="display:inline-flex; align-items:center; gap:6px;" onclick="abrirModalNuevaEtapaGantt()" title="Agregar una nueva etapa al Gantt">
+              <span class="material-symbols-outlined" style="font-size:17px;">add</span>
+              <span>Nueva Etapa</span>
+            </button>
+
+            <label class="btn btn-primary rbac-write" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px;" title="Importar o reemplazar cronograma (.xlsx, .xls, .csv)">
+              <span class="material-symbols-outlined" style="font-size:17px;">upload_file</span>
+              <span>${ganttData ? 'Actualizar Gantt' : 'Subir Gantt'}</span>
+              <input type="file" style="display:none;" accept=".xlsx,.xls,.csv" onchange="manejarSubidaGantt(event)">
+            </label>
+          ` : ''}
+
+          ${ganttData && puedeEditar ? `
             <button type="button" class="btn btn-outline rbac-write" style="display:inline-flex; align-items:center; gap:6px; color:#dc2626;" onclick="eliminarGanttProyectoActual()" title="Quitar cronograma de este proyecto">
               <span class="material-symbols-outlined" style="font-size:17px;">delete</span>
               <span>Quitar</span>
@@ -737,12 +788,13 @@ function construirSplitViewGantt(ganttData) {
     return `<div class="gantt-day-cell ${d.esFinde ? 'is-weekend' : ''}" style="width:${pxPorDia}px;">${subMes}<span>${etiqueta}</span></div>`;
   }).join("");
 
+  const puedeEditar = puedeEditarGanttActual();
   const filasIzqHtml = itemsVisibles.map(it => {
     const colapsada = Boolean(ganttEtapasColapsadas[it.id]);
     const safeTarea = String(it.tarea || "").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const safeResp = String(it.responsable || "-").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return `
-      <div class="gantt-tree-row ${it.esEtapa ? 'is-stage' : 'is-subtask'}">
+      <div class="gantt-tree-row ${it.esEtapa ? 'is-stage' : 'is-subtask'}" ${puedeEditar ? `ondblclick="abrirModalEditarItemGantt('${it.id}')"` : ''}>
         <div class="gantt-tree-name" title="${safeTarea}">
           ${it.esEtapa ? `
             <button type="button" class="gantt-collapse-btn" onclick="toggleEtapaGantt('${it.id}')" title="${colapsada ? 'Expandir etapa' : 'Colapsar etapa'}">
@@ -751,6 +803,18 @@ function construirSplitViewGantt(ganttData) {
           ` : `<span class="gantt-sub-indent"></span>`}
           <span class="badge-mono-code" style="font-size:10px;">${it.id}</span>
           <span class="gantt-task-label">${safeTarea}</span>
+          ${puedeEditar ? `
+            <span class="gantt-row-actions">
+              ${it.esEtapa ? `
+                <button type="button" class="gantt-row-action-btn" onclick="abrirModalNuevaSubtareaGantt('${it.id}')" title="Agregar subtarea a la etapa ${it.id}">
+                  <span class="material-symbols-outlined">add</span>
+                </button>
+              ` : ''}
+              <button type="button" class="gantt-row-action-btn" onclick="abrirModalEditarItemGantt('${it.id}')" title="Editar avance, fechas o responsable">
+                <span class="material-symbols-outlined">edit</span>
+              </button>
+            </span>
+          ` : ''}
         </div>
         <div class="gantt-tree-resp" title="${safeResp}">${safeResp}</div>
         <div class="gantt-tree-pct">${it.avance}%</div>
@@ -874,9 +938,398 @@ function construirSplitViewGantt(ganttData) {
           ${esModoRelativo ? '' : '<span class="gantt-legend-item"><span class="gantt-legend-today"></span> Hoy</span>'}
         </div>
         <span class="text-muted" style="font-size:11.5px;">
-          ${esModoRelativo ? 'Escala: Días relativos • ' : ''}${ganttData.archivoOrigen ? `Origen: ${ganttData.archivoOrigen} • ` : ''}${items.length} ítems cargados
+          ${esModoRelativo ? 'Escala: Días relativos • ' : ''}${ganttData.editadoManualmente ? 'Editado en tablero • ' : ''}${ganttData.archivoOrigen ? `Origen: ${ganttData.archivoOrigen} • ` : ''}${items.length} ítems cargados
         </span>
       </div>
     </div>
   `;
+}
+
+// ------------------------------------------------------------
+// Edición, Alta, Eliminación y Exportación a Excel del Gantt
+// ------------------------------------------------------------
+function obtenerProyectoGanttActual() {
+  return proyectos.find(p => (p.id || p.codigo) === ganttProyectoSeleccionadoId) || null;
+}
+
+function esGanttModoRelativo(ganttData) {
+  if (!ganttData) return false;
+  if (ganttData.modo === "relativo") return true;
+  const items = ganttData.items || [];
+  return items.length > 0 &&
+    items.every(i => !i.inicio && !i.fin) &&
+    items.some(i => (i.inicioRel !== null && i.inicioRel !== undefined) || (i.finRel !== null && i.finRel !== undefined));
+}
+
+function configurarInputsFechaModalGantt(esRelativo) {
+  const inpIni = document.getElementById("ganttItemInicio");
+  const inpFin = document.getElementById("ganttItemFin");
+  const lblIni = document.getElementById("ganttItemInicioLabel");
+  const lblFin = document.getElementById("ganttItemFinLabel");
+  if (!inpIni || !inpFin) return;
+
+  if (esRelativo) {
+    inpIni.type = "text";
+    inpFin.type = "text";
+    inpIni.placeholder = "Ej: D1";
+    inpFin.placeholder = "Ej: D5";
+    if (lblIni) lblIni.textContent = "Inicio (D#)";
+    if (lblFin) lblFin.textContent = "Fin (D#)";
+  } else {
+    inpIni.type = "date";
+    inpFin.type = "date";
+    inpIni.placeholder = "";
+    inpFin.placeholder = "";
+    if (lblIni) lblIni.textContent = "Inicio";
+    if (lblFin) lblFin.textContent = "Fin";
+  }
+}
+
+function abrirModalNuevaEtapaGantt() {
+  if (!puedeEditarGanttActual()) return;
+  const proyecto = obtenerProyectoGanttActual();
+  if (!proyecto) return;
+
+  const ganttData = proyecto.gantt && Array.isArray(proyecto.gantt.items) ? proyecto.gantt : null;
+  const esRelativo = esGanttModoRelativo(ganttData);
+  const etapas = ganttData ? ganttData.items.filter(i => i.esEtapa) : [];
+  const maxNum = etapas.reduce((acc, e) => Math.max(acc, parseInt(e.id, 10) || 0), 0);
+  const nextId = String(maxNum + 1);
+
+  document.getElementById("ganttItemEditId").value = "";
+  document.getElementById("ganttItemPadreId").value = "";
+  document.getElementById("ganttItemEsEtapa").value = "1";
+  document.getElementById("modalGanttItemTitulo").textContent = "Nueva Etapa del Gantt";
+  document.getElementById("modalGanttItemSubtitulo").textContent = `Proyecto: ${proyecto.codigo || ''} ${proyecto.proyecto}`;
+  document.getElementById("ganttItemIdBadge").textContent = nextId;
+  document.getElementById("ganttItemTipoLabel").textContent = "Etapa Principal";
+  document.getElementById("ganttItemTarea").value = "";
+  document.getElementById("ganttItemResponsable").value = "";
+
+  configurarInputsFechaModalGantt(esRelativo);
+  document.getElementById("ganttItemInicio").value = "";
+  document.getElementById("ganttItemFin").value = "";
+  document.getElementById("ganttItemDuracion").value = "";
+  document.getElementById("ganttItemAvance").value = 0;
+  document.getElementById("ganttItemEstado").value = "Pendiente";
+  document.getElementById("btnEliminarGanttItem").style.display = "none";
+
+  document.getElementById("modalGanttItem").classList.add("activo");
+}
+
+function abrirModalNuevaSubtareaGantt(padreId) {
+  if (!puedeEditarGanttActual()) return;
+  const proyecto = obtenerProyectoGanttActual();
+  if (!proyecto || !proyecto.gantt) return;
+
+  const ganttData = proyecto.gantt;
+  const esRelativo = esGanttModoRelativo(ganttData);
+  const hijas = ganttData.items.filter(i => !i.esEtapa && i.padreId === padreId);
+  const maxSub = hijas.reduce((acc, h) => {
+    const parts = String(h.id).split(".");
+    return Math.max(acc, parseInt(parts[1] || "0", 10) || 0);
+  }, 0);
+  const nextId = `${padreId}.${maxSub + 1}`;
+
+  document.getElementById("ganttItemEditId").value = "";
+  document.getElementById("ganttItemPadreId").value = padreId;
+  document.getElementById("ganttItemEsEtapa").value = "0";
+  document.getElementById("modalGanttItemTitulo").textContent = "Nueva Subtarea";
+  document.getElementById("modalGanttItemSubtitulo").textContent = `Dentro de Etapa ${padreId}`;
+  document.getElementById("ganttItemIdBadge").textContent = nextId;
+  document.getElementById("ganttItemTipoLabel").textContent = "Subtarea";
+  document.getElementById("ganttItemTarea").value = "";
+  document.getElementById("ganttItemResponsable").value = "";
+
+  configurarInputsFechaModalGantt(esRelativo);
+  document.getElementById("ganttItemInicio").value = "";
+  document.getElementById("ganttItemFin").value = "";
+  document.getElementById("ganttItemDuracion").value = "";
+  document.getElementById("ganttItemAvance").value = 0;
+  document.getElementById("ganttItemEstado").value = "Pendiente";
+  document.getElementById("btnEliminarGanttItem").style.display = "none";
+
+  document.getElementById("modalGanttItem").classList.add("activo");
+}
+
+function abrirModalEditarItemGantt(itemId) {
+  if (!puedeEditarGanttActual()) return;
+  const proyecto = obtenerProyectoGanttActual();
+  if (!proyecto || !proyecto.gantt) return;
+
+  const ganttData = proyecto.gantt;
+  const item = ganttData.items.find(i => i.id === itemId);
+  if (!item) return;
+
+  const esRelativo = esGanttModoRelativo(ganttData);
+  document.getElementById("ganttItemEditId").value = item.id;
+  document.getElementById("ganttItemPadreId").value = item.padreId || "";
+  document.getElementById("ganttItemEsEtapa").value = item.esEtapa ? "1" : "0";
+  document.getElementById("modalGanttItemTitulo").textContent = item.esEtapa ? "Editar Etapa" : "Editar Subtarea";
+  document.getElementById("modalGanttItemSubtitulo").textContent = `Proyecto: ${proyecto.codigo || ''} ${proyecto.proyecto}`;
+  document.getElementById("ganttItemIdBadge").textContent = item.id;
+  document.getElementById("ganttItemTipoLabel").textContent = item.esEtapa ? "Etapa Principal" : `Subtarea de Etapa ${item.padreId}`;
+  document.getElementById("ganttItemTarea").value = item.tarea || "";
+  document.getElementById("ganttItemResponsable").value = item.responsable || "";
+
+  configurarInputsFechaModalGantt(esRelativo);
+  if (esRelativo) {
+    document.getElementById("ganttItemInicio").value = item.inicioRel !== null && item.inicioRel !== undefined ? `D${item.inicioRel}` : "";
+    document.getElementById("ganttItemFin").value = item.finRel !== null && item.finRel !== undefined ? `D${item.finRel}` : "";
+  } else {
+    document.getElementById("ganttItemInicio").value = item.inicio || "";
+    document.getElementById("ganttItemFin").value = item.fin || "";
+  }
+  document.getElementById("ganttItemDuracion").value = item.duracion || "";
+  document.getElementById("ganttItemAvance").value = Number(item.avance) || 0;
+  document.getElementById("ganttItemEstado").value = item.estado || "Pendiente";
+  document.getElementById("btnEliminarGanttItem").style.display = "inline-flex";
+
+  document.getElementById("modalGanttItem").classList.add("activo");
+}
+
+function cerrarModalGanttItem() {
+  const modal = document.getElementById("modalGanttItem");
+  if (modal) modal.classList.remove("activo");
+}
+
+function sincronizarEstadoDesdeAvanceGantt() {
+  const inpAvance = document.getElementById("ganttItemAvance");
+  const selEstado = document.getElementById("ganttItemEstado");
+  if (!inpAvance || !selEstado) return;
+  let val = parseInt(inpAvance.value, 10);
+  if (isNaN(val)) return;
+  val = Math.max(0, Math.min(100, val));
+  if (val >= 100) selEstado.value = "Completada";
+  else if (val > 0) selEstado.value = "En curso";
+  else selEstado.value = "Pendiente";
+}
+
+function recalcularDuracionModalGantt() {
+  const proyecto = obtenerProyectoGanttActual();
+  const esRelativo = esGanttModoRelativo(proyecto?.gantt);
+  const valIni = document.getElementById("ganttItemInicio").value.trim();
+  const valFin = document.getElementById("ganttItemFin").value.trim();
+  const inpDur = document.getElementById("ganttItemDuracion");
+  if (!valIni || !valFin) return;
+
+  if (esRelativo) {
+    const r1 = parsearDiaRelativoGantt(valIni);
+    const r2 = parsearDiaRelativoGantt(valFin);
+    if (r1 !== null && r2 !== null && r2 >= r1) {
+      inpDur.value = r2 - r1 + 1;
+    }
+  } else {
+    const diff = diferenciaDiasIso(valIni, valFin);
+    if (diff >= 0) inpDur.value = diff + 1;
+  }
+}
+
+function recalcularFinDesdeDuracionModalGantt() {
+  const proyecto = obtenerProyectoGanttActual();
+  const esRelativo = esGanttModoRelativo(proyecto?.gantt);
+  const valIni = document.getElementById("ganttItemInicio").value.trim();
+  const dur = parseInt(document.getElementById("ganttItemDuracion").value, 10);
+  const inpFin = document.getElementById("ganttItemFin");
+  if (!valIni || isNaN(dur) || dur <= 0) return;
+
+  if (esRelativo) {
+    const r1 = parsearDiaRelativoGantt(valIni);
+    if (r1 !== null) inpFin.value = `D${r1 + dur - 1}`;
+  } else {
+    inpFin.value = sumarDiasIso(valIni, dur - 1);
+  }
+}
+
+async function guardarItemGanttModal(e) {
+  e.preventDefault();
+  if (!puedeEditarGanttActual()) return;
+
+  const proyecto = obtenerProyectoGanttActual();
+  if (!proyecto) return;
+
+  const ganttCopia = proyecto.gantt && Array.isArray(proyecto.gantt.items)
+    ? JSON.parse(JSON.stringify(proyecto.gantt))
+    : { actualizadoAt: new Date().toISOString(), modo: "calendario", items: [] };
+
+  const esRelativo = esGanttModoRelativo(ganttCopia);
+  const editId = document.getElementById("ganttItemEditId").value.trim();
+  const padreId = document.getElementById("ganttItemPadreId").value.trim() || null;
+  const esEtapa = document.getElementById("ganttItemEsEtapa").value === "1";
+  const tarea = document.getElementById("ganttItemTarea").value.trim();
+  const responsable = document.getElementById("ganttItemResponsable").value.trim();
+  const valIni = document.getElementById("ganttItemInicio").value.trim();
+  const valFin = document.getElementById("ganttItemFin").value.trim();
+  let duracion = parseInt(document.getElementById("ganttItemDuracion").value, 10);
+  if (isNaN(duracion) || duracion <= 0) duracion = null;
+
+  let avance = parseInt(document.getElementById("ganttItemAvance").value, 10);
+  avance = isNaN(avance) ? 0 : Math.max(0, Math.min(100, avance));
+  const estado = document.getElementById("ganttItemEstado").value || "Pendiente";
+
+  let inicio = "";
+  let fin = "";
+  let inicioRel = null;
+  let finRel = null;
+
+  if (esRelativo) {
+    inicioRel = parsearDiaRelativoGantt(valIni);
+    finRel = parsearDiaRelativoGantt(valFin);
+    if (inicioRel !== null && finRel === null && duracion) finRel = inicioRel + duracion - 1;
+    if (inicioRel === null && finRel !== null && duracion) inicioRel = Math.max(1, finRel - duracion + 1);
+    if (inicioRel !== null && finRel !== null && !duracion) duracion = Math.max(1, finRel - inicioRel + 1);
+  } else {
+    inicio = parsearFechaGantt(valIni);
+    fin = parsearFechaGantt(valFin);
+    if (inicio && !fin && duracion) fin = sumarDiasIso(inicio, duracion - 1);
+    if (!inicio && fin && duracion) inicio = sumarDiasIso(fin, -(duracion - 1));
+    if (inicio && fin && !duracion) duracion = Math.max(1, diferenciaDiasIso(inicio, fin) + 1);
+  }
+
+  if (editId) {
+    const idx = ganttCopia.items.findIndex(i => i.id === editId);
+    if (idx === -1) return;
+    ganttCopia.items[idx] = {
+      ...ganttCopia.items[idx],
+      tarea,
+      responsable,
+      inicio,
+      inicioRel,
+      fin,
+      finRel,
+      duracion,
+      avance,
+      estado
+    };
+  } else {
+    const nuevoId = document.getElementById("ganttItemIdBadge").textContent.trim();
+    const nuevoItem = {
+      id: nuevoId,
+      esEtapa,
+      padreId: esEtapa ? null : padreId,
+      tarea,
+      responsable,
+      inicio,
+      inicioRel,
+      duracion,
+      fin,
+      finRel,
+      avance,
+      estado
+    };
+
+    if (esEtapa) {
+      ganttCopia.items.push(nuevoItem);
+    } else {
+      // Insertar al final del bloque de la etapa padre
+      let insertIdx = ganttCopia.items.findIndex(i => i.id === padreId);
+      if (insertIdx === -1) {
+        ganttCopia.items.push(nuevoItem);
+      } else {
+        while (
+          insertIdx + 1 < ganttCopia.items.length &&
+          !ganttCopia.items[insertIdx + 1].esEtapa &&
+          ganttCopia.items[insertIdx + 1].padreId === padreId
+        ) {
+          insertIdx++;
+        }
+        ganttCopia.items.splice(insertIdx + 1, 0, nuevoItem);
+      }
+    }
+  }
+
+  recalcularEtapasPadreGantt(ganttCopia.items, { forzarDesdeHijas: true });
+  ganttCopia.actualizadoAt = new Date().toISOString();
+  ganttCopia.editadoManualmente = true;
+
+  try {
+    await persistirGanttProyecto(proyecto, ganttCopia);
+    cerrarModalGanttItem();
+    renderGantt();
+    if (typeof actualizarFilasPMO === "function") actualizarFilasPMO();
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Cambios guardados en el cronograma Gantt.", "success");
+    }
+  } catch (err) {
+    alert("Error al guardar cambios del Gantt: " + err.message);
+  }
+}
+
+async function eliminarItemGanttModal() {
+  if (!puedeEditarGanttActual()) return;
+  const proyecto = obtenerProyectoGanttActual();
+  if (!proyecto || !proyecto.gantt) return;
+
+  const editId = document.getElementById("ganttItemEditId").value.trim();
+  const esEtapa = document.getElementById("ganttItemEsEtapa").value === "1";
+  if (!editId) return;
+
+  const msg = esEtapa
+    ? `¿Eliminar la Etapa ${editId} y todas sus subtareas?`
+    : `¿Eliminar la Subtarea ${editId}?`;
+  if (!confirm(msg)) return;
+
+  const ganttCopia = JSON.parse(JSON.stringify(proyecto.gantt));
+  ganttCopia.items = ganttCopia.items.filter(i => {
+    if (i.id === editId) return false;
+    if (esEtapa && !i.esEtapa && i.padreId === editId) return false;
+    return true;
+  });
+
+  recalcularEtapasPadreGantt(ganttCopia.items, { forzarDesdeHijas: true });
+  ganttCopia.actualizadoAt = new Date().toISOString();
+  ganttCopia.editadoManualmente = true;
+
+  try {
+    const payload = ganttCopia.items.length > 0 ? ganttCopia : null;
+    await persistirGanttProyecto(proyecto, payload);
+    cerrarModalGanttItem();
+    renderGantt();
+    if (typeof actualizarFilasPMO === "function") actualizarFilasPMO();
+    if (typeof mostrarToast === "function") {
+      mostrarToast("Elemento eliminado del Gantt.", "info");
+    }
+  } catch (err) {
+    alert("Error al eliminar elemento del Gantt: " + err.message);
+  }
+}
+
+function exportarGanttExcelActual() {
+  if (typeof XLSX === "undefined") {
+    alert("La librería XLSX no está disponible.");
+    return;
+  }
+  const proyecto = obtenerProyectoGanttActual();
+  if (!proyecto || !proyecto.gantt || !Array.isArray(proyecto.gantt.items)) return;
+
+  const esRelativo = esGanttModoRelativo(proyecto.gantt);
+  const filas = [
+    ["ID", "Tareas y Actividades del Proyecto", "Responsable", "Inicio", "Duración (días)", "Fin", "% Avance", "Estado"]
+  ];
+
+  proyecto.gantt.items.forEach(it => {
+    const iniStr = esRelativo
+      ? (it.inicioRel !== null && it.inicioRel !== undefined ? `D${it.inicioRel}` : "")
+      : (it.inicio || "");
+    const finStr = esRelativo
+      ? (it.finRel !== null && it.finRel !== undefined ? `D${it.finRel}` : "")
+      : (it.fin || "");
+    filas.push([
+      it.id,
+      it.tarea || "",
+      it.responsable || "",
+      iniStr,
+      it.duracion || "",
+      finStr,
+      (Number(it.avance) || 0) / 100,
+      it.estado || "Pendiente"
+    ]);
+  });
+
+  const wb = XLSX.utils.book_new();
+  const ws = XLSX.utils.aoa_to_sheet(filas);
+  ws["!cols"] = [{ wch: 8 }, { wch: 38 }, { wch: 22 }, { wch: 13 }, { wch: 15 }, { wch: 13 }, { wch: 10 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, ws, "Gantt");
+  const codigoClean = (proyecto.codigo || "PMO").replace(/[^a-zA-Z0-9_-]/g, "_");
+  XLSX.writeFile(wb, `GANTT_${codigoClean}_${new Date().toISOString().split("T")[0]}.xlsx`);
 }
