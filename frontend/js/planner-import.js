@@ -91,12 +91,10 @@ function parsearChecklistPlanner(checklistStr, completadosStr) {
     cantComp = parseInt(mComp[1], 10) || 0;
   }
 
-  return items.map((titulo, idx) => ({
-    id: `pln-chk-${idx + 1}`,
-    titulo,
-    completado: idx < cantComp || /\[(?:realizado|finalizado|completado)\]/i.test(titulo),
-    origen: "planner"
-  }));
+  return items.map((titulo, idx) => {
+    const yaHecho = idx < cantComp || /\[(?:realizado|finalizado|completado)\]/i.test(titulo);
+    return yaHecho && !titulo.startsWith("✓") ? `✓ ${titulo}` : titulo;
+  });
 }
 
 /**

@@ -65,7 +65,10 @@ function obtenerProyectosFiltrados() {
       (p.riesgos || "").toLowerCase().includes(texto) ||
       (p.expediente || "").toLowerCase().includes(texto) ||
       (p.descripcion || "").toLowerCase().includes(texto) ||
-      (Array.isArray(p.tickets) && p.tickets.some(t => (t || "").toLowerCase().includes(texto)));
+      (Array.isArray(p.tickets) && p.tickets.some(t => {
+        const txt = typeof t === "string" ? t : (t && (t.titulo || t.texto || t.text || t.descripcion || t.id)) || "";
+        return String(txt).toLowerCase().includes(texto);
+      }));
 
     const tipoMatch = filtroTipo === "todos" || (p.tipo || "").toLowerCase() === filtroTipo.toLowerCase();
     const areaMatch = filtroArea === "todas" || (p.area || "").toLowerCase() === filtroArea.toLowerCase();
