@@ -32,3 +32,4 @@ env/
 # Local design prototypes & planning assets (no subir al repo)
 design/
 gantt/
+roles_permisos_y_seed.md
