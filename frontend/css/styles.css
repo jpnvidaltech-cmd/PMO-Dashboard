@@ -3646,18 +3646,53 @@ body.role-lector input[type="checkbox"] {
 
 /* Panel Izquierdo */
 .gantt-left-pane {
-  width: 430px;
-  min-width: 340px;
+  width: 460px;
+  min-width: 260px;
   flex-shrink: 0;
-  border-right: 1px solid var(--border);
   background: var(--surface);
+}
+
+/* Divisor Redimensionable entre Panel Izquierdo y Escala de Tiempo */
+.gantt-resizer {
+  width: 6px;
+  flex-shrink: 0;
+  cursor: col-resize;
+  background: transparent;
+  border-left: 1px solid var(--border);
+  position: relative;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out;
+}
+
+.gantt-resizer::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 1px;
+  transform: translateY(-50%);
+  width: 3px;
+  height: 28px;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.35);
+  transition: background-color 120ms ease-out, height 120ms ease-out;
+}
+
+.gantt-resizer:hover,
+.gantt-resizer.is-dragging {
+  background: rgba(59, 130, 246, 0.14);
+  border-left-color: #3b82f6;
+}
+
+.gantt-resizer:hover::after,
+.gantt-resizer.is-dragging::after {
+  background: #3b82f6;
+  height: 44px;
 }
 
 .gantt-left-header {
   height: 44px;
   padding: 0 12px;
   display: grid;
-  grid-template-columns: 1fr 90px 44px;
+  grid-template-columns: minmax(140px, 1fr) minmax(72px, 0.32fr) 44px;
   align-items: center;
   gap: 8px;
   background: #f1f5f9;
@@ -3676,7 +3711,7 @@ body.role-lector input[type="checkbox"] {
   height: 38px;
   padding: 0 12px;
   display: grid;
-  grid-template-columns: 1fr 90px 44px;
+  grid-template-columns: minmax(140px, 1fr) minmax(72px, 0.32fr) 44px;
   align-items: center;
   gap: 8px;
   border-bottom: 1px solid var(--border);
