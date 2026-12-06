@@ -103,6 +103,26 @@ function parsearChecklistPlanner(checklistStr, completadosStr) {
  * Parsea el archivo exportado de Microsoft Planner (.csv o .xlsx) leyendo solo
  * el primer bloque legible de tareas para evitar duplicar el bloque de GUIDs.
  */
+function decodificarTextoCsvPlanner(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let encoding = "utf-8";
+  if (bytes.length >= 2 && bytes[0] === 0xff && bytes[1] === 0xfe) {
+    encoding = "utf-16le";
+  } else if (bytes.length >= 2 && bytes[0] === 0xfe && bytes[1] === 0xff) {
+    encoding = "utf-16be";
+  }
+  const text = new TextDecoder(encoding).decode(bytes);
+  return text.replace(/^\uFEFF/, "");
+}
+
+function esCabeceraTareasPlanner(row) {
+  if (!Array.isArray(row) || row.length < 2) return false;
+  const c0 = normalizarCabeceraPlanner(row[0]);
+  const c1 = normalizarCabeceraPlanner(row[1]);
+  return (c0.includes("id. de tarea") || c0.includes("id de tarea") || c0 === "task id") &&
+         (c1.includes("nombre de la tarea") || c1 === "task name");
+}
+
 function parsearArchivoPlanner(buffer, fileName = "") {
   if (typeof XLSX === "undefined") {
     throw new Error("La librería SheetJS (XLSX) no está disponible.");
@@ -110,45 +130,53 @@ function parsearArchivoPlanner(buffer, fileName = "") {
 
   let wb;
   if (/\.csv$/i.test(fileName)) {
-    const decoder = new TextDecoder("utf-8");
-    const csvText = decoder.decode(new Uint8Array(buffer));
+    const csvText = decodificarTextoCsvPlanner(buffer);
     wb = XLSX.read(csvText, { type: "string", raw: false });
+    const firstRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: "" });
+    // Si el CSV usa ';' o '\t' y quedó todo en una columna, reintentar con delimitador explícito
+    if (firstRows.every(r => r.length <= 1)) {
+      const sep = csvText.includes(";") ? ";" : csvText.includes("\t") ? "\t" : ",";
+      wb = XLSX.read(csvText, { type: "string", raw: false, FS: sep });
+    }
   } else {
     wb = XLSX.read(buffer, { type: "array", cellDates: true });
   }
 
-  const sheetName = wb.SheetNames[0];
-  const sheet = wb.Sheets[sheetName];
-  const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
-
-  if (!rows || rows.length < 3) {
-    throw new Error("El archivo no tiene suficientes filas para ser una exportación de Planner.");
-  }
-
-  // Buscar metadatos del plan en las primeras filas
+  // Buscar metadatos del plan y la hoja de tareas en todas las hojas del libro
   let nombrePlan = "";
   let fechaExport = "";
-  for (let i = 0; i < Math.min(5, rows.length); i++) {
-    const h0 = normalizarCabeceraPlanner(rows[i][0]);
-    if (h0.includes("id. de plan") || h0.includes("id de plan") || h0 === "plan id") {
-      if (rows[i + 1]) {
-        nombrePlan = String(rows[i + 1][1] || "").trim();
-        fechaExport = normalizarFechaPlanner(rows[i + 1][2]);
+  let rows = null;
+  let headerIdx = -1;
+
+  for (const sName of wb.SheetNames) {
+    const sheet = wb.Sheets[sName];
+    const sheetRows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: "" });
+    if (!sheetRows || sheetRows.length === 0) continue;
+
+    if (!nombrePlan) {
+      for (let i = 0; i < Math.min(5, sheetRows.length); i++) {
+        const h0 = normalizarCabeceraPlanner(sheetRows[i][0]);
+        if (h0.includes("id. de plan") || h0.includes("id de plan") || h0 === "plan id") {
+          if (sheetRows[i + 1]) {
+            nombrePlan = String(sheetRows[i + 1][1] || "").trim();
+            fechaExport = normalizarFechaPlanner(sheetRows[i + 1][2]);
+          }
+          break;
+        }
       }
-      break;
+    }
+
+    if (headerIdx === -1) {
+      const idx = sheetRows.findIndex(esCabeceraTareasPlanner);
+      if (idx !== -1) {
+        rows = sheetRows;
+        headerIdx = idx;
+      }
     }
   }
 
-  // Localizar primera cabecera de tareas
-  const headerIdx = rows.findIndex(r => {
-    const c0 = normalizarCabeceraPlanner(r[0]);
-    const c1 = normalizarCabeceraPlanner(r[1]);
-    return (c0.includes("id. de tarea") || c0.includes("id de tarea") || c0 === "task id") &&
-           (c1.includes("nombre de la tarea") || c1 === "task name");
-  });
-
-  if (headerIdx === -1) {
-    throw new Error("No se encontró la cabecera 'Id. de tarea / Nombre de la tarea' de Microsoft Planner.");
+  if (headerIdx === -1 || !rows) {
+    throw new Error("No se encontró la cabecera 'Id. de tarea / Nombre de la tarea' en ninguna hoja del archivo de Planner.");
   }
 
   const headers = rows[headerIdx].map(normalizarCabeceraPlanner);
