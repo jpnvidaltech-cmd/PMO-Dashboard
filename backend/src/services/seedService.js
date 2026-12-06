@@ -47,6 +47,7 @@ async function inicializarBaseDeDatos() {
         descripcion TEXT,
         hitos JSONB DEFAULT '{"relevamiento": false, "funcional": false, "desarrollo": false, "testeo": false, "produccion": false}'::jsonb,
         tickets JSONB DEFAULT '[]'::jsonb,
+        gantt JSONB DEFAULT NULL,
         creado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
         actualizado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -65,6 +66,7 @@ async function inicializarBaseDeDatos() {
       );
 
       ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS proveedor_externo TEXT;
+      ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS gantt JSONB DEFAULT NULL;
     `);
 
     // 2. Verificar usuarios por defecto

@@ -41,6 +41,7 @@ CREATE TABLE IF NOT EXISTS proyectos (
     descripcion TEXT,
     hitos JSONB DEFAULT '{"relevamiento": false, "funcional": false, "desarrollo": false, "testeo": false, "produccion": false}'::jsonb,
     tickets JSONB DEFAULT '[]'::jsonb,
+    gantt JSONB DEFAULT NULL,
     creado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
     actualizado_por INTEGER REFERENCES usuarios(id) ON DELETE SET NULL,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,

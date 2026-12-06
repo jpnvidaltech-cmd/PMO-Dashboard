@@ -68,6 +68,8 @@ function mostrarVista(id) {
     renderPMO();
   } else if (id === "planner") {
     renderPlanner();
+  } else if (id === "gantt") {
+    if (typeof renderGantt === "function") renderGantt();
   }
 }
 

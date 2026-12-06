@@ -3530,3 +3530,450 @@ body.role-lector input[type="checkbox"] {
 .ficha-platform-input-wrap input {
   flex: 1;
 }
+
+/* ====================================================================
+   MÓDULO GANTT MODERNO (SPLIT VIEW + TIMELINE INTERACTIVO)
+   ==================================================================== */
+.pmo-meta-indicator.is-gantt {
+  border: 1px solid rgba(59, 130, 246, 0.3);
+  background: rgba(59, 130, 246, 0.1);
+  color: #1d4ed8;
+  cursor: pointer;
+  transition: all 120ms ease-out;
+}
+.pmo-meta-indicator.is-gantt:hover {
+  background: rgba(59, 130, 246, 0.2);
+}
+[data-theme="dark"] .pmo-meta-indicator.is-gantt {
+  background: rgba(59, 130, 246, 0.16);
+  border-color: rgba(59, 130, 246, 0.35);
+  color: #93c5fd;
+}
+
+.gantt-toolbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.gantt-control-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+[data-theme="dark"] .gantt-control-bar {
+  background: #182234;
+  border-color: #263244;
+}
+
+.gantt-project-picker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 280px;
+}
+
+.gantt-project-picker select {
+  flex: 1;
+  max-width: 560px;
+  height: 36px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--text-main);
+  font-size: 13px;
+}
+[data-theme="dark"] .gantt-project-picker select {
+  background: #111827;
+  border-color: #263244;
+  color: #e2e8f0;
+}
+
+.gantt-zoom-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gantt-empty-card {
+  border-radius: 10px;
+  border: 1px dashed var(--border);
+  background: var(--surface);
+  padding: 48px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.gantt-empty-icon {
+  font-size: 42px !important;
+  color: var(--accent);
+  opacity: 0.85;
+}
+.gantt-empty-card p {
+  max-width: 580px;
+  font-size: 13px;
+}
+.gantt-empty-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+
+.gantt-board-card {
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.gantt-split-container {
+  display: flex;
+  width: 100%;
+  overflow: hidden;
+}
+
+/* Panel Izquierdo */
+.gantt-left-pane {
+  width: 430px;
+  min-width: 340px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.gantt-left-header {
+  height: 44px;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: 1fr 90px 44px;
+  align-items: center;
+  gap: 8px;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--text-muted);
+}
+[data-theme="dark"] .gantt-left-header {
+  background: #182234;
+}
+
+.gantt-tree-row {
+  height: 38px;
+  padding: 0 12px;
+  display: grid;
+  grid-template-columns: 1fr 90px 44px;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+  font-size: 12.5px;
+}
+
+.gantt-tree-row.is-stage {
+  background: rgba(59, 130, 246, 0.05);
+  font-weight: 600;
+}
+[data-theme="dark"] .gantt-tree-row.is-stage {
+  background: rgba(24, 34, 52, 0.65);
+}
+
+.gantt-tree-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.gantt-task-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-collapse-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  width: 20px;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.gantt-collapse-btn:hover {
+  color: var(--text-main);
+}
+
+.gantt-sub-indent {
+  width: 14px;
+  flex-shrink: 0;
+}
+
+.gantt-tree-resp {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-tree-pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: right;
+  color: var(--text-muted);
+}
+
+/* Panel Derecho: Timeline */
+.gantt-right-pane {
+  flex: 1;
+  overflow-x: auto;
+  background: var(--surface);
+}
+
+.gantt-timeline-inner {
+  min-width: 100%;
+  position: relative;
+}
+
+.gantt-timeline-header {
+  height: 44px;
+  display: flex;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border);
+}
+[data-theme="dark"] .gantt-timeline-header {
+  background: #182234;
+}
+
+.gantt-day-cell {
+  flex-shrink: 0;
+  height: 100%;
+  border-right: 1px solid rgba(148, 163, 184, 0.16);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  position: relative;
+}
+
+.gantt-day-cell.is-weekend {
+  background: rgba(148, 163, 184, 0.08);
+}
+
+.gantt-month-tag {
+  font-size: 9px;
+  font-weight: 700;
+  color: var(--accent);
+  line-height: 1;
+}
+
+.gantt-timeline-body {
+  position: relative;
+}
+
+.gantt-grid-backdrop {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  pointer-events: none;
+}
+
+.gantt-grid-col {
+  flex-shrink: 0;
+  height: 100%;
+  border-right: 1px solid rgba(148, 163, 184, 0.1);
+}
+.gantt-grid-col.is-weekend {
+  background: rgba(148, 163, 184, 0.05);
+}
+
+.gantt-today-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: #ef4444;
+  opacity: 0.75;
+  z-index: 3;
+}
+
+.gantt-bars-layer {
+  position: relative;
+  z-index: 2;
+}
+
+.gantt-timeline-row {
+  height: 38px;
+  position: relative;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+}
+
+.gantt-timeline-row.is-stage {
+  background: rgba(59, 130, 246, 0.03);
+}
+
+.gantt-stage-bar {
+  position: absolute;
+  height: 10px;
+  border-radius: 4px;
+  background: rgba(59, 130, 246, 0.25);
+  border: 1px solid rgba(59, 130, 246, 0.55);
+  overflow: hidden;
+  cursor: help;
+}
+
+.gantt-stage-bar-fill {
+  height: 100%;
+  background: #3b82f6;
+}
+
+.gantt-task-bar {
+  position: absolute;
+  height: 22px;
+  border-radius: 6px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  cursor: help;
+  border: 1px solid transparent;
+}
+
+.gantt-bar-done {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: #065f46;
+}
+.gantt-bar-done .gantt-task-bar-fill {
+  background: rgba(16, 185, 129, 0.55);
+}
+[data-theme="dark"] .gantt-bar-done {
+  color: #86efac;
+}
+
+.gantt-bar-progress {
+  background: rgba(59, 130, 246, 0.2);
+  border-color: rgba(59, 130, 246, 0.45);
+  color: #1e40af;
+}
+.gantt-bar-progress .gantt-task-bar-fill {
+  background: rgba(59, 130, 246, 0.55);
+}
+[data-theme="dark"] .gantt-bar-progress {
+  color: #bfdbfe;
+}
+
+.gantt-bar-pending {
+  background: rgba(100, 116, 139, 0.18);
+  border-color: rgba(100, 116, 139, 0.4);
+  color: #475569;
+}
+.gantt-bar-pending .gantt-task-bar-fill {
+  background: rgba(100, 116, 139, 0.4);
+}
+[data-theme="dark"] .gantt-bar-pending {
+  color: #cbd5e1;
+}
+
+.gantt-task-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+
+.gantt-bar-text {
+  position: relative;
+  z-index: 1;
+  padding: 0 7px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.gantt-no-dates-pill {
+  margin-left: 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+  font-style: italic;
+}
+
+.gantt-legend-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: #f8fafc;
+}
+[data-theme="dark"] .gantt-legend-bar {
+  background: #182234;
+}
+
+.gantt-legend-items {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.gantt-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.gantt-legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+.gantt-legend-dot.is-done { background: #10b981; }
+.gantt-legend-dot.is-progress { background: #3b82f6; }
+.gantt-legend-dot.is-pending { background: #64748b; }
+
+.gantt-legend-today {
+  width: 2px;
+  height: 12px;
+  background: #ef4444;
+  display: inline-block;
+}
+
+@media (max-width: 900px) {
+  .gantt-split-container {
+    flex-direction: column;
+  }
+  .gantt-left-pane {
+    width: 100%;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+}

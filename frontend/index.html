@@ -83,6 +83,10 @@
           <span class="material-symbols-outlined">flag</span>
           <span>Planner de Hitos</span>
         </button>
+        <button class="nav-tab" id="tab-gantt" onclick="mostrarVista('gantt')">
+          <span class="material-symbols-outlined">view_timeline</span>
+          <span>Gantt</span>
+        </button>
       </div>
     </nav>
   </header>
@@ -92,6 +96,7 @@
     <section id="dashboard" class="view-section"></section>
     <section id="pmo" class="view-section" style="display: none;"></section>
     <section id="planner" class="view-section" style="display: none;"></section>
+    <section id="gantt" class="view-section" style="display: none;"></section>
   </main>
 
   <!-- MODAL: Importar desde Copilot -->
@@ -511,6 +516,7 @@
   <script src="js/dashboard.js"></script>
   <script src="js/pmo.js"></script>
   <script src="js/planner.js"></script>
+  <script src="js/gantt.js"></script>
   <script src="js/import.js"></script>
   <script src="js/export.js"></script>
   <script src="js/app.js"></script>

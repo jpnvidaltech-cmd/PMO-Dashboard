@@ -176,6 +176,14 @@
         return res.data;
       },
 
+      async updateGantt(id, gantt) {
+        const res = await API.request(`/proyectos/${encodeURIComponent(id)}/gantt`, {
+          method: 'PATCH',
+          body: JSON.stringify({ gantt }),
+        });
+        return res.data;
+      },
+
       async delete(id) {
         return await API.request(`/proyectos/${encodeURIComponent(id)}`, {
           method: 'DELETE',

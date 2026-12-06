@@ -35,6 +35,7 @@ function formatearProyectoRow(row) {
       produccion: false,
     },
     tickets: Array.isArray(row.tickets) ? row.tickets : [],
+    gantt: row.gantt || null,
     creadoPor: row.creado_por,
     actualizadoPor: row.actualizado_por,
     createdAt: row.created_at,
@@ -350,6 +351,43 @@ router.patch('/:id/tickets', requireAuth, requireRole(['admin', 'pmo']), async (
 });
 
 /**
+ * PATCH /api/proyectos/:id/gantt
+ * Guardar o eliminar el cronograma Gantt de un proyecto (Solo admin y pmo)
+ */
+router.patch('/:id/gantt', requireAuth, requireRole(['admin', 'pmo']), async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { gantt } = req.body;
+
+    if (gantt !== null && (typeof gantt !== 'object' || Array.isArray(gantt))) {
+      return res.status(400).json({ ok: false, error: 'El objeto Gantt debe ser válido o null para eliminar.' });
+    }
+
+    const ganttJson = gantt ? JSON.stringify(gantt) : null;
+    const result = await db.query(`
+      UPDATE proyectos 
+      SET gantt = $1, actualizado_por = $2, updated_at = NOW() 
+      WHERE id = $3 
+      RETURNING *
+    `, [ganttJson, req.user.id, id]);
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Proyecto no encontrado.' });
+    }
+
+    const actualizado = formatearProyectoRow(result.rows[0]);
+    await registrarAuditoria(req.user.id, req.user.username, gantt ? 'UPDATE_GANTT' : 'DELETE_GANTT', 'proyectos', id, {
+      tareas: gantt && Array.isArray(gantt.items) ? gantt.items.length : 0,
+    });
+
+    return res.json({ ok: true, data: actualizado });
+  } catch (err) {
+    console.error('Error al actualizar Gantt:', err);
+    return res.status(500).json({ ok: false, error: 'Error al guardar el Gantt del proyecto.' });
+  }
+});
+
+/**
  * DELETE /api/proyectos/:id
  * Eliminar una iniciativa (Solo admin y pmo)
  */
@@ -402,10 +440,10 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
         INSERT INTO proyectos (
           id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
           estado, prioridad, complejidad, solicitante, responsable, dependencias,
-          proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
+          proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets, gantt,
           creado_por, actualizado_por
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $22
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $23
         ) ON CONFLICT (id) DO UPDATE SET
           proyecto = EXCLUDED.proyecto,
           expediente = EXCLUDED.expediente,
@@ -426,6 +464,7 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
           descripcion = EXCLUDED.descripcion,
           hitos = EXCLUDED.hitos,
           tickets = EXCLUDED.tickets,
+          gantt = COALESCE(EXCLUDED.gantt, proyectos.gantt),
           actualizado_por = EXCLUDED.actualizado_por,
           updated_at = NOW()
       `, [
@@ -450,6 +489,7 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
         p.descripcion || null,
         JSON.stringify(p.hitos || { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false }),
         JSON.stringify(p.tickets || []),
+        p.gantt ? JSON.stringify(p.gantt) : null,
         req.user.id,
       ]);
       insertados++;
