@@ -3650,6 +3650,36 @@ body.role-lector input[type="checkbox"] {
   min-width: 260px;
   flex-shrink: 0;
   background: var(--surface);
+  position: relative;
+}
+
+/* Divisor fino independiente entre Etapa y Responsable */
+.gantt-col-resizer {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--gantt-resp-width, 140px) + 64px);
+  width: 7px;
+  transform: translateX(50%);
+  cursor: col-resize;
+  z-index: 4;
+}
+
+.gantt-col-resizer::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 1px;
+  background: rgba(148, 163, 184, 0.22);
+  transition: background-color 120ms ease-out, width 120ms ease-out;
+}
+
+.gantt-col-resizer:hover::before,
+.gantt-col-resizer.is-dragging::before {
+  width: 2px;
+  background: #3b82f6;
 }
 
 /* Divisor Redimensionable entre Panel Izquierdo y Escala de Tiempo */
@@ -3692,7 +3722,7 @@ body.role-lector input[type="checkbox"] {
   height: 44px;
   padding: 0 12px;
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(72px, 0.32fr) 44px;
+  grid-template-columns: minmax(120px, 1fr) var(--gantt-resp-width, 140px) 44px;
   align-items: center;
   gap: 8px;
   background: #f1f5f9;
@@ -3711,7 +3741,7 @@ body.role-lector input[type="checkbox"] {
   height: 38px;
   padding: 0 12px;
   display: grid;
-  grid-template-columns: minmax(140px, 1fr) minmax(72px, 0.32fr) 44px;
+  grid-template-columns: minmax(120px, 1fr) var(--gantt-resp-width, 140px) 44px;
   align-items: center;
   gap: 8px;
   border-bottom: 1px solid var(--border);

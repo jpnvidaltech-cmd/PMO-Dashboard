@@ -4,8 +4,11 @@ let ganttProyectoSeleccionadoId = null;
 let ganttZoom = "day"; // "day" | "week"
 let ganttEtapasColapsadas = {}; // { "1": true }
 const GANTT_SPLIT_STORAGE_KEY = "DASHMCH_GANTT_SPLIT_WIDTH";
+const GANTT_RESP_STORAGE_KEY = "DASHMCH_GANTT_RESP_WIDTH";
 let ganttLeftPaneWidth = parseInt(localStorage.getItem(GANTT_SPLIT_STORAGE_KEY) || "460", 10);
 if (isNaN(ganttLeftPaneWidth) || ganttLeftPaneWidth < 260) ganttLeftPaneWidth = 460;
+let ganttRespWidth = parseInt(localStorage.getItem(GANTT_RESP_STORAGE_KEY) || "140", 10);
+if (isNaN(ganttRespWidth) || ganttRespWidth < 80) ganttRespWidth = 140;
 
 /**
  * Normaliza encabezados de planilla para soportar tildes, mayúsculas o variantes menores
@@ -483,58 +486,90 @@ function renderGantt() {
 
 function inicializarResizerGantt() {
   const resizer = document.getElementById("ganttResizer");
+  const respResizer = document.getElementById("ganttRespResizer");
   const leftPane = document.getElementById("ganttLeftPane");
   const splitContainer = document.getElementById("ganttSplitContainer");
   if (!resizer || !leftPane || !splitContainer) return;
 
-  let arrastrando = false;
+  let modoArrastre = null; // "split" | "resp"
   let inicioX = 0;
   let anchoInicial = 0;
 
-  const iniciarArrastre = (clientX) => {
-    arrastrando = true;
+  const iniciarArrastre = (modo, clientX) => {
+    modoArrastre = modo;
     inicioX = clientX;
-    anchoInicial = leftPane.getBoundingClientRect().width;
-    resizer.classList.add("is-dragging");
+    if (modo === "split") {
+      anchoInicial = leftPane.getBoundingClientRect().width;
+      resizer.classList.add("is-dragging");
+    } else if (modo === "resp" && respResizer) {
+      anchoInicial = ganttRespWidth;
+      respResizer.classList.add("is-dragging");
+    }
     document.body.style.cursor = "col-resize";
     document.body.style.userSelect = "none";
   };
 
   const moverArrastre = (clientX) => {
-    if (!arrastrando) return;
-    const totalAncho = splitContainer.getBoundingClientRect().width;
-    const minAncho = 260;
-    const maxAncho = Math.max(minAncho + 80, totalAncho - 240);
-    const nuevoAncho = Math.min(maxAncho, Math.max(minAncho, Math.round(anchoInicial + (clientX - inicioX))));
-    leftPane.style.width = `${nuevoAncho}px`;
-    ganttLeftPaneWidth = nuevoAncho;
+    if (!modoArrastre) return;
+    if (modoArrastre === "split") {
+      const totalAncho = splitContainer.getBoundingClientRect().width;
+      const minAncho = Math.max(260, ganttRespWidth + 180);
+      const maxAncho = Math.max(minAncho + 60, totalAncho - 240);
+      const nuevoAncho = Math.min(maxAncho, Math.max(minAncho, Math.round(anchoInicial + (clientX - inicioX))));
+      leftPane.style.width = `${nuevoAncho}px`;
+      ganttLeftPaneWidth = nuevoAncho;
+    } else if (modoArrastre === "resp") {
+      const paneAncho = leftPane.getBoundingClientRect().width;
+      const minResp = 80;
+      const maxResp = Math.max(minResp + 40, paneAncho - 190);
+      // Al mover a la izquierda, la columna Responsable crece
+      const nuevoResp = Math.min(maxResp, Math.max(minResp, Math.round(anchoInicial - (clientX - inicioX))));
+      leftPane.style.setProperty("--gantt-resp-width", `${nuevoResp}px`);
+      ganttRespWidth = nuevoResp;
+    }
   };
 
   const finalizarArrastre = () => {
-    if (!arrastrando) return;
-    arrastrando = false;
-    resizer.classList.remove("is-dragging");
+    if (!modoArrastre) return;
+    if (modoArrastre === "split") {
+      resizer.classList.remove("is-dragging");
+      localStorage.setItem(GANTT_SPLIT_STORAGE_KEY, String(ganttLeftPaneWidth));
+    } else if (modoArrastre === "resp" && respResizer) {
+      respResizer.classList.remove("is-dragging");
+      localStorage.setItem(GANTT_RESP_STORAGE_KEY, String(ganttRespWidth));
+    }
+    modoArrastre = null;
     document.body.style.cursor = "";
     document.body.style.userSelect = "";
-    localStorage.setItem(GANTT_SPLIT_STORAGE_KEY, String(ganttLeftPaneWidth));
   };
 
   resizer.addEventListener("mousedown", (e) => {
     e.preventDefault();
-    iniciarArrastre(e.clientX);
+    iniciarArrastre("split", e.clientX);
   });
-
   resizer.addEventListener("touchstart", (e) => {
-    if (e.touches && e.touches[0]) {
-      iniciarArrastre(e.touches[0].clientX);
-    }
+    if (e.touches && e.touches[0]) iniciarArrastre("split", e.touches[0].clientX);
   }, { passive: true });
-
   resizer.addEventListener("dblclick", () => {
     ganttLeftPaneWidth = 460;
     leftPane.style.width = "460px";
     localStorage.setItem(GANTT_SPLIT_STORAGE_KEY, "460");
   });
+
+  if (respResizer) {
+    respResizer.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      iniciarArrastre("resp", e.clientX);
+    });
+    respResizer.addEventListener("touchstart", (e) => {
+      if (e.touches && e.touches[0]) iniciarArrastre("resp", e.touches[0].clientX);
+    }, { passive: true });
+    respResizer.addEventListener("dblclick", () => {
+      ganttRespWidth = 140;
+      leftPane.style.setProperty("--gantt-resp-width", "140px");
+      localStorage.setItem(GANTT_RESP_STORAGE_KEY, "140");
+    });
+  }
 
   window.addEventListener("mousemove", (e) => moverArrastre(e.clientX));
   window.addEventListener("touchmove", (e) => {
@@ -648,10 +683,11 @@ function construirSplitViewGantt(ganttData) {
     <div class="gantt-board-card">
       <div class="gantt-split-container" id="ganttSplitContainer">
         <!-- Panel Izquierdo: Árbol de Tareas -->
-        <div class="gantt-left-pane" id="ganttLeftPane" style="width:${ganttLeftPaneWidth}px;">
+        <div class="gantt-left-pane" id="ganttLeftPane" style="width:${ganttLeftPaneWidth}px; --gantt-resp-width:${ganttRespWidth}px;">
+          <div class="gantt-col-resizer" id="ganttRespResizer" title="Arrastra para ajustar el ancho de Responsable (doble clic para restablecer)"></div>
           <div class="gantt-left-header">
             <span>ID / Etapa y Subtarea</span>
-            <span>Resp.</span>
+            <span>Responsable</span>
             <span style="text-align:right;">%</span>
           </div>
           <div class="gantt-left-body">
