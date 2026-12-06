@@ -506,6 +506,64 @@
     </div>
   </div>
 
+  <!-- MODAL: Registro de Auditoría del Sistema (Solo Administrador) -->
+  <div class="modal-overlay" id="modalAdminAuditoria">
+    <div class="modal-content modal-admin-users">
+      <div class="modal-header modal-admin-header">
+        <div class="modal-admin-title-group">
+          <div class="modal-admin-icon">
+            <span class="material-symbols-outlined">history</span>
+          </div>
+          <div>
+            <h2>Registro de Auditoría del Sistema</h2>
+            <small class="text-muted">Trazabilidad de inicios de sesión, cambios en proyectos, Gantt y usuarios</small>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" onclick="cerrarModalAdminAuditoria()" aria-label="Cerrar modal">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body modal-admin-body">
+        <div class="admin-directory-header" style="display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <div class="ficha-section-title" style="margin-bottom:0;">
+            <span class="material-symbols-outlined">fact_check</span>
+            <span>Últimos Eventos Registrados</span>
+            <span class="admin-users-count-pill" id="adminAuditCountPill">0 eventos</span>
+          </div>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <input type="text" id="adminAuditFilter" placeholder="Filtrar por usuario, acción o entidad..." oninput="filtrarTablaAuditoriaAdmin()" style="width:260px; padding:6px 10px; font-size:12px;">
+            <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:12px; display:inline-flex; align-items:center; gap:4px;" onclick="cargarListaAuditoriaAdmin()">
+              <span class="material-symbols-outlined" style="font-size:15px;">refresh</span>
+              <span>Actualizar</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="table-container admin-users-table-wrap" style="max-height: 440px; overflow-y: auto;">
+          <table class="pmo-table admin-users-table">
+            <thead>
+              <tr>
+                <th style="width: 18%;">Fecha / Hora</th>
+                <th style="width: 15%;">Usuario</th>
+                <th style="width: 18%;">Acción</th>
+                <th style="width: 19%;">Entidad / ID</th>
+                <th style="width: 30%;">Detalles</th>
+              </tr>
+            </thead>
+            <tbody id="tablaAuditoriaBody">
+              <!-- Cargado dinámicamente -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalAdminAuditoria()">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Contenedor de Notificaciones Toast -->
   <div id="toastContainer" class="toast-container"></div>
 

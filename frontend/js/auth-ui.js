@@ -65,6 +65,10 @@
           <span class="material-symbols-outlined icon-accent">group</span>
           <span>Usuarios</span>
         </button>
+        <button class="btn-topbar-neutral" onclick="abrirModalAdminAuditoria()" title="Ver Log de Auditoría del Sistema">
+          <span class="material-symbols-outlined icon-accent">history</span>
+          <span>Auditoría</span>
+        </button>
       `;
     }
 
@@ -314,6 +318,99 @@
     })[m]);
   }
 
+  // ----------------------------------------------------
+  // Modal de Log de Auditoría (Solo Admin)
+  // ----------------------------------------------------
+  let cacheAuditoriaAdmin = [];
+
+  async function abrirModalAdminAuditoria() {
+    if (!API.hasRole('admin')) {
+      alert('Solo los administradores tienen acceso al registro de auditoría.');
+      return;
+    }
+
+    const modal = document.getElementById("modalAdminAuditoria");
+    if (modal) modal.classList.add("activo");
+    const filterInput = document.getElementById("adminAuditFilter");
+    if (filterInput) filterInput.value = "";
+    await cargarListaAuditoriaAdmin();
+  }
+
+  function cerrarModalAdminAuditoria() {
+    const modal = document.getElementById("modalAdminAuditoria");
+    if (modal) modal.classList.remove("activo");
+  }
+
+  async function cargarListaAuditoriaAdmin() {
+    const tbody = document.getElementById("tablaAuditoriaBody");
+    const countPill = document.getElementById("adminAuditCountPill");
+    if (!tbody) return;
+
+    tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px;">Cargando eventos de auditoría...</td></tr>`;
+
+    try {
+      const logs = await API.Admin.getAuditoria(150);
+      cacheAuditoriaAdmin = Array.isArray(logs) ? logs : [];
+      if (countPill) countPill.textContent = `${cacheAuditoriaAdmin.length} eventos`;
+      renderTablaAuditoriaAdmin(cacheAuditoriaAdmin);
+    } catch (err) {
+      tbody.innerHTML = `<tr><td colspan="5" style="color: #fca5a5; text-align:center; padding: 20px;">Error al cargar auditoría: ${escapeHtml(err.message)}</td></tr>`;
+    }
+  }
+
+  function filtrarTablaAuditoriaAdmin() {
+    const q = (document.getElementById("adminAuditFilter")?.value || "").trim().toLowerCase();
+    const filtrados = !q
+      ? cacheAuditoriaAdmin
+      : cacheAuditoriaAdmin.filter(log => {
+          const texto = [
+            log.username,
+            log.accion,
+            log.entidad,
+            log.entidad_id,
+            log.detalles ? JSON.stringify(log.detalles) : ''
+          ].join(' ').toLowerCase();
+          return texto.includes(q);
+        });
+
+    const countPill = document.getElementById("adminAuditCountPill");
+    if (countPill) countPill.textContent = `${filtrados.length} eventos`;
+    renderTablaAuditoriaAdmin(filtrados);
+  }
+
+  function renderTablaAuditoriaAdmin(logs) {
+    const tbody = document.getElementById("tablaAuditoriaBody");
+    if (!tbody) return;
+
+    if (!Array.isArray(logs) || logs.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="5" style="text-align:center; padding: 20px;">No se encontraron registros de auditoría.</td></tr>`;
+      return;
+    }
+
+    tbody.innerHTML = logs.map(log => {
+      const fechaFmt = log.created_at
+        ? new Date(log.created_at).toLocaleString('es-AR', {
+            day: '2-digit', month: '2-digit', year: 'numeric',
+            hour: '2-digit', minute: '2-digit', second: '2-digit'
+          })
+        : '-';
+      const entidadTxt = log.entidad_id ? `${log.entidad} (${log.entidad_id})` : (log.entidad || '-');
+      const detallesTxt = log.detalles && Object.keys(log.detalles).length > 0
+        ? JSON.stringify(log.detalles)
+        : '-';
+
+      return `
+        <tr>
+          <td><span class="input-mono" style="font-size:11.5px;">${escapeHtml(fechaFmt)}</span></td>
+          <td><strong>@${escapeHtml(log.username || 'sistema')}</strong></td>
+          <td><span class="admin-audit-action-pill">${escapeHtml(log.accion || '-')}</span></td>
+          <td><span class="input-mono" style="font-size:11.5px;">${escapeHtml(entidadTxt)}</span></td>
+          <td><div class="admin-audit-details" title="${escapeHtml(detallesTxt)}">${escapeHtml(detallesTxt)}</div></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
   // Inicialización de la sesión al cargar
   window.addEventListener('DOMContentLoaded', async () => {
     actualizarBarraUsuarioUI();
@@ -340,6 +437,10 @@
   window.actualizarBarraUsuarioUI = actualizarBarraUsuarioUI;
   window.abrirModalAdminUsuarios = abrirModalAdminUsuarios;
   window.cerrarModalAdminUsuarios = cerrarModalAdminUsuarios;
+  window.abrirModalAdminAuditoria = abrirModalAdminAuditoria;
+  window.cerrarModalAdminAuditoria = cerrarModalAdminAuditoria;
+  window.cargarListaAuditoriaAdmin = cargarListaAuditoriaAdmin;
+  window.filtrarTablaAuditoriaAdmin = filtrarTablaAuditoriaAdmin;
   window.cambiarEstadoUsuario = cambiarEstadoUsuario;
   window.resetearClaveUsuario = resetearClaveUsuario;
   window.crearNuevoUsuarioAdmin = crearNuevoUsuarioAdmin;
