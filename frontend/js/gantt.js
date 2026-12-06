@@ -85,6 +85,25 @@ function parsearFechaGantt(val) {
   return "";
 }
 
+/**
+ * Parsea referencias de días relativos (ej: "D1", "d4", "Día 3", "Dia 6", o entero 1..9999).
+ * Evita colisionar con seriales de fecha Excel (20000..90000).
+ */
+function parsearDiaRelativoGantt(val) {
+  if (val === null || val === undefined || val === "") return null;
+  if (typeof val === "number" && Number.isFinite(val)) {
+    const n = Math.round(val);
+    return n >= 1 && n <= 9999 ? n : null;
+  }
+  const str = String(val).trim();
+  const match = str.match(/^(?:d(?:[ií]a)?\s*)?(\d{1,4})$/i);
+  if (match) {
+    const n = parseInt(match[1], 10);
+    return n >= 1 && n <= 9999 ? n : null;
+  }
+  return null;
+}
+
 function sumarDiasIso(iso, dias) {
   if (!iso) return "";
   const [y, m, d] = iso.split("-").map(Number);
@@ -162,6 +181,9 @@ function parsearPlanillaGantt(arrayBuffer) {
   }
 
   const items = [];
+  let hayFechasCalendario = false;
+  let hayDiasRelativos = false;
+
   for (let r = headerRowIdx + 1; r < rawRows.length; r++) {
     const row = rawRows[r];
     if (!row || row.length === 0) continue;
@@ -175,18 +197,34 @@ function parsearPlanillaGantt(arrayBuffer) {
     const esEtapa = !idNorm.includes(".");
     const padreId = esEtapa ? null : idNorm.split(".")[0];
     const responsable = colResp !== -1 ? String(row[colResp] || "").trim() : "";
+
     let inicio = colInicio !== -1 ? parsearFechaGantt(row[colInicio]) : "";
     let fin = colFin !== -1 ? parsearFechaGantt(row[colFin]) : "";
+    let inicioRel = (!inicio && colInicio !== -1) ? parsearDiaRelativoGantt(row[colInicio]) : null;
+    let finRel = (!fin && colFin !== -1) ? parsearDiaRelativoGantt(row[colFin]) : null;
+
+    if (inicio || fin) hayFechasCalendario = true;
+    if (inicioRel !== null || finRel !== null) hayDiasRelativos = true;
+
     let duracion = colDur !== -1 ? parseInt(String(row[colDur] || "").replace(/\D/g, ""), 10) : NaN;
     if (isNaN(duracion)) duracion = null;
 
-    // Inferencias ante datos parciales
+    // Inferencias ante datos parciales (fechas calendario)
     if (inicio && !fin && duracion && duracion > 0) {
       fin = sumarDiasIso(inicio, Math.max(0, duracion - 1));
     } else if (!inicio && fin && duracion && duracion > 0) {
       inicio = sumarDiasIso(fin, -(Math.max(0, duracion - 1)));
     } else if (inicio && fin && (duracion === null || duracion <= 0)) {
       duracion = Math.max(1, diferenciaDiasIso(inicio, fin) + 1);
+    }
+
+    // Inferencias ante datos parciales (días relativos: D1, D4, etc.)
+    if (inicioRel !== null && finRel === null && duracion && duracion > 0) {
+      finRel = inicioRel + Math.max(0, duracion - 1);
+    } else if (inicioRel === null && finRel !== null && duracion && duracion > 0) {
+      inicioRel = Math.max(1, finRel - Math.max(0, duracion - 1));
+    } else if (inicioRel !== null && finRel !== null && (duracion === null || duracion <= 0)) {
+      duracion = Math.max(1, finRel - inicioRel + 1);
     }
 
     const estadoRaw = colEstado !== -1 ? String(row[colEstado] || "").trim() : "";
@@ -200,8 +238,10 @@ function parsearPlanillaGantt(arrayBuffer) {
       tarea: tareaTxt,
       responsable,
       inicio,
-      duracion: duracion || (inicio && fin ? Math.max(1, diferenciaDiasIso(inicio, fin) + 1) : null),
+      inicioRel,
+      duracion: duracion || (inicio && fin ? Math.max(1, diferenciaDiasIso(inicio, fin) + 1) : (inicioRel !== null && finRel !== null ? Math.max(1, finRel - inicioRel + 1) : null)),
       fin,
+      finRel,
       avance,
       estado
     });
@@ -211,7 +251,27 @@ function parsearPlanillaGantt(arrayBuffer) {
     throw new Error("No se encontraron tareas válidas dentro de la planilla.");
   }
 
-  // Si una Etapa padre no tiene fechas, inferirlas desde sus subtareas
+  const modo = !hayFechasCalendario && (hayDiasRelativos || items.some(it => it.duracion && it.duracion > 0))
+    ? "relativo"
+    : "calendario";
+
+  // En modo relativo, si existen tareas con duración pero sin D_inicio/D_fin, secuenciarlas desde D1
+  if (modo === "relativo") {
+    let cursorRel = 1;
+    items.forEach(it => {
+      const tieneHijas = it.esEtapa && items.some(sub => !sub.esEtapa && sub.padreId === it.id);
+      if (tieneHijas) return;
+      if (it.inicioRel === null && it.finRel === null && it.duracion && it.duracion > 0) {
+        it.inicioRel = cursorRel;
+        it.finRel = cursorRel + it.duracion - 1;
+        cursorRel = it.finRel + 1;
+      } else if (it.finRel !== null) {
+        cursorRel = Math.max(cursorRel, it.finRel + 1);
+      }
+    });
+  }
+
+  // Si una Etapa padre no tiene fechas/días, inferirlas desde sus subtareas
   items.filter(it => it.esEtapa).forEach(etapa => {
     const hijas = items.filter(sub => !sub.esEtapa && sub.padreId === etapa.id);
     if (hijas.length > 0) {
@@ -219,9 +279,18 @@ function parsearPlanillaGantt(arrayBuffer) {
       const fines = hijas.map(h => h.fin).filter(Boolean).sort();
       if (!etapa.inicio && inicios.length > 0) etapa.inicio = inicios[0];
       if (!etapa.fin && fines.length > 0) etapa.fin = fines[fines.length - 1];
+
+      const iniciosRel = hijas.map(h => h.inicioRel).filter(v => v !== null && v !== undefined);
+      const finesRel = hijas.map(h => h.finRel).filter(v => v !== null && v !== undefined);
+      if (etapa.inicioRel === null && iniciosRel.length > 0) etapa.inicioRel = Math.min(...iniciosRel);
+      if (etapa.finRel === null && finesRel.length > 0) etapa.finRel = Math.max(...finesRel);
+
       if (!etapa.duracion && etapa.inicio && etapa.fin) {
         etapa.duracion = Math.max(1, diferenciaDiasIso(etapa.inicio, etapa.fin) + 1);
+      } else if (!etapa.duracion && etapa.inicioRel !== null && etapa.finRel !== null) {
+        etapa.duracion = Math.max(1, etapa.finRel - etapa.inicioRel + 1);
       }
+
       if (etapa.avance === 0 && hijas.some(h => h.avance > 0)) {
         const prom = Math.round(hijas.reduce((acc, h) => acc + h.avance, 0) / hijas.length);
         etapa.avance = prom;
@@ -231,6 +300,7 @@ function parsearPlanillaGantt(arrayBuffer) {
 
   return {
     actualizadoAt: new Date().toISOString(),
+    modo,
     items
   };
 }
@@ -360,6 +430,25 @@ function descargarPlantillaGantt() {
   const ws = XLSX.utils.aoa_to_sheet(filas);
   ws["!cols"] = [{ wch: 8 }, { wch: 38 }, { wch: 22 }, { wch: 13 }, { wch: 15 }, { wch: 13 }, { wch: 10 }, { wch: 14 }];
   XLSX.utils.book_append_sheet(wb, ws, "Gantt");
+
+  const filasRelativas = [
+    ["GUÍA DE USO: Puedes cargar Inicio/Fin con fechas reales (YYYY-MM-DD o fecha Excel) O con días relativos (ej: D1, D4, Día 3, o 1..9999)."],
+    ["Si solo completas 'Duración (días)' sin fechas ni D#, el tablero secuenciará las tareas automáticamente desde D1."],
+    ["NOTA: Al importar el archivo, el sistema lee siempre la primera hoja del libro ('Gantt'). Copia este formato allí si deseas usar días relativos."],
+    ["", "", "", "", "", "", "", ""],
+    ["ID", "Tareas y Actividades del Proyecto", "Responsable", "Inicio", "Duración (días)", "Fin", "% Avance", "Estado"],
+    ["1", "RELEVAMIENTO Y ANÁLISIS", "", "D1", 6, "D6", 1, "Completada"],
+    ["1.1", "Reunión de inicio y alcance", "Equipo Funcional", "D1", 4, "D4", 1, "Completada"],
+    ["1.2", "Análisis de impacto y definición técnica", "Equipo Técnico", "D3", 4, "D6", 1, "Completada"],
+    ["", "", "", "", "", "", "", ""],
+    ["2", "DESARROLLO E INTEGRACIÓN", "", "D7", 8, "D14", 0.35, "En curso"],
+    ["2.1", "Desarrollo Backend y APIs", "Dev Backend", "D7", 5, "D11", 0.7, "En curso"],
+    ["2.2", "Desarrollo Frontend e Integración", "Dev Frontend", "D10", 5, "D14", 0, "Pendiente"]
+  ];
+  const wsRel = XLSX.utils.aoa_to_sheet(filasRelativas);
+  wsRel["!cols"] = [{ wch: 8 }, { wch: 38 }, { wch: 22 }, { wch: 13 }, { wch: 15 }, { wch: 13 }, { wch: 10 }, { wch: 14 }];
+  XLSX.utils.book_append_sheet(wb, wsRel, "Ejemplo Días Relativos");
+
   XLSX.writeFile(wb, "GANTT_MODELO_PMO.xlsx");
 }
 
@@ -581,34 +670,64 @@ function inicializarResizerGantt() {
 
 function construirSplitViewGantt(ganttData) {
   const items = ganttData.items || [];
-  const fechasInicio = items.map(i => i.inicio).filter(Boolean).sort();
-  const fechasFin = items.map(i => i.fin || i.inicio).filter(Boolean).sort();
-
-  const hoyIso = new Date().toISOString().split("T")[0];
-  const minFecha = fechasInicio.length > 0 ? sumarDiasIso(fechasInicio[0], -2) : sumarDiasIso(hoyIso, -5);
-  const maxFecha = fechasFin.length > 0 ? sumarDiasIso(fechasFin[fechasFin.length - 1], 3) : sumarDiasIso(hoyIso, 15);
-  const totalDias = Math.max(7, diferenciaDiasIso(minFecha, maxFecha) + 1);
+  const esModoRelativo = ganttData.modo === "relativo" || (
+    items.length > 0 &&
+    items.every(i => !i.inicio && !i.fin) &&
+    items.some(i => (i.inicioRel !== null && i.inicioRel !== undefined) || (i.finRel !== null && i.finRel !== undefined))
+  );
 
   const pxPorDia = ganttZoom === "week" ? 16 : 32;
+  const hoyIso = new Date().toISOString().split("T")[0];
+
+  let minFecha = "";
+  let minRel = 1;
+  let totalDias = 7;
+  let diasArray = [];
+  let hoyOffset = -1;
+  let mostrarLineaHoy = false;
+
+  if (esModoRelativo) {
+    const iniciosRel = items.map(i => i.inicioRel).filter(v => v !== null && v !== undefined);
+    const finesRel = items.map(i => i.finRel ?? i.inicioRel).filter(v => v !== null && v !== undefined);
+    minRel = iniciosRel.length > 0 ? Math.min(1, ...iniciosRel) : 1;
+    const maxRel = finesRel.length > 0 ? Math.max(...finesRel) + 2 : 15;
+    totalDias = Math.max(7, maxRel - minRel + 1);
+
+    for (let i = 0; i < totalDias; i++) {
+      diasArray.push({ diaRel: minRel + i, esFinde: false, idx: i });
+    }
+  } else {
+    const fechasInicio = items.map(i => i.inicio).filter(Boolean).sort();
+    const fechasFin = items.map(i => i.fin || i.inicio).filter(Boolean).sort();
+
+    minFecha = fechasInicio.length > 0 ? sumarDiasIso(fechasInicio[0], -2) : sumarDiasIso(hoyIso, -5);
+    const maxFecha = fechasFin.length > 0 ? sumarDiasIso(fechasFin[fechasFin.length - 1], 3) : sumarDiasIso(hoyIso, 15);
+    totalDias = Math.max(7, diferenciaDiasIso(minFecha, maxFecha) + 1);
+
+    for (let i = 0; i < totalDias; i++) {
+      const iso = sumarDiasIso(minFecha, i);
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      const dow = dt.getUTCDay();
+      diasArray.push({ iso, dia: d, mes: m, esFinde: dow === 0 || dow === 6, esLunes: dow === 1, idx: i });
+    }
+
+    hoyOffset = diferenciaDiasIso(minFecha, hoyIso);
+    mostrarLineaHoy = hoyOffset >= 0 && hoyOffset < totalDias;
+  }
+
   const timelineWidth = totalDias * pxPorDia;
 
   // Filtrar subtareas ocultas si la etapa padre está colapsada
   const itemsVisibles = items.filter(it => it.esEtapa || !ganttEtapasColapsadas[it.padreId]);
 
-  // Construir días de cabecera
-  const diasArray = [];
-  for (let i = 0; i < totalDias; i++) {
-    const iso = sumarDiasIso(minFecha, i);
-    const [y, m, d] = iso.split("-").map(Number);
-    const dt = new Date(Date.UTC(y, m - 1, d));
-    const dow = dt.getUTCDay();
-    diasArray.push({ iso, dia: d, mes: m, esFinde: dow === 0 || dow === 6, esLunes: dow === 1, idx: i });
-  }
-
-  const hoyOffset = diferenciaDiasIso(minFecha, hoyIso);
-  const mostrarLineaHoy = hoyOffset >= 0 && hoyOffset < totalDias;
-
   const headerTimelineHtml = diasArray.map(d => {
+    if (esModoRelativo) {
+      const etiqueta = ganttZoom === "week"
+        ? (d.idx % 7 === 0 ? `S${Math.floor(d.idx / 7) + 1}` : "")
+        : `D${d.diaRel}`;
+      return `<div class="gantt-day-cell" style="width:${pxPorDia}px;"><span>${etiqueta}</span></div>`;
+    }
     const etiqueta = ganttZoom === "week"
       ? (d.esLunes || d.idx === 0 ? `${String(d.dia).padStart(2, "0")}/${String(d.mes).padStart(2, "0")}` : "")
       : `${String(d.dia).padStart(2, "0")}`;
@@ -640,31 +759,60 @@ function construirSplitViewGantt(ganttData) {
   }).join("");
 
   const filasDerHtml = itemsVisibles.map(it => {
-    const inicioVal = it.inicio || it.fin;
-    const finVal = it.fin || it.inicio;
     const estadoCls = obtenerClaseEstadoGantt(it.estado, it.avance);
-    const safeTooltip = `${it.id} - ${it.tarea}\nResponsable: ${it.responsable || 'Sin asignar'}\nFechas: ${formatearFechaCortaGantt(inicioVal)} → ${formatearFechaCortaGantt(finVal)} (${it.duracion || '-'}d)\nAvance: ${it.avance}% (${it.estado})`;
-
     let barraHtml = `<span class="gantt-no-dates-pill">Sin fechas definidas</span>`;
-    if (inicioVal && finVal) {
-      const startDiff = Math.max(0, diferenciaDiasIso(minFecha, inicioVal));
-      const durDias = Math.max(1, diferenciaDiasIso(inicioVal, finVal) + 1);
-      const leftPx = startDiff * pxPorDia;
-      const widthPx = Math.max(pxPorDia * 0.75, durDias * pxPorDia - 4);
 
-      if (it.esEtapa) {
-        barraHtml = `
-          <div class="gantt-stage-bar" style="left:${leftPx}px; width:${widthPx}px;" title="${safeTooltip.replace(/"/g, '&quot;')}">
-            <div class="gantt-stage-bar-fill" style="width:${it.avance}%;"></div>
-          </div>
-        `;
-      } else {
-        barraHtml = `
-          <div class="gantt-task-bar ${estadoCls}" style="left:${leftPx}px; width:${widthPx}px;" title="${safeTooltip.replace(/"/g, '&quot;')}">
-            <div class="gantt-task-bar-fill" style="width:${it.avance}%;"></div>
-            <span class="gantt-bar-text">${it.avance}%</span>
-          </div>
-        `;
+    if (esModoRelativo) {
+      const inicioRel = it.inicioRel ?? it.finRel;
+      const finRel = it.finRel ?? it.inicioRel;
+      const safeTooltip = `${it.id} - ${it.tarea}\nResponsable: ${it.responsable || 'Sin asignar'}\nPlazo: ${inicioRel !== null && inicioRel !== undefined ? `D${inicioRel} → D${finRel}` : 'Sin definir'} (${it.duracion || '-'}d)\nAvance: ${it.avance}% (${it.estado})`;
+
+      if (inicioRel !== null && inicioRel !== undefined && finRel !== null && finRel !== undefined) {
+        const startDiff = Math.max(0, inicioRel - minRel);
+        const durDias = Math.max(1, finRel - inicioRel + 1);
+        const leftPx = startDiff * pxPorDia;
+        const widthPx = Math.max(pxPorDia * 0.75, durDias * pxPorDia - 4);
+
+        if (it.esEtapa) {
+          barraHtml = `
+            <div class="gantt-stage-bar" style="left:${leftPx}px; width:${widthPx}px;" title="${safeTooltip.replace(/"/g, '&quot;')}">
+              <div class="gantt-stage-bar-fill" style="width:${it.avance}%;"></div>
+            </div>
+          `;
+        } else {
+          barraHtml = `
+            <div class="gantt-task-bar ${estadoCls}" style="left:${leftPx}px; width:${widthPx}px;" title="${safeTooltip.replace(/"/g, '&quot;')}">
+              <div class="gantt-task-bar-fill" style="width:${it.avance}%;"></div>
+              <span class="gantt-bar-text">${it.avance}%</span>
+            </div>
+          `;
+        }
+      }
+    } else {
+      const inicioVal = it.inicio || it.fin;
+      const finVal = it.fin || it.inicio;
+      const safeTooltip = `${it.id} - ${it.tarea}\nResponsable: ${it.responsable || 'Sin asignar'}\nFechas: ${formatearFechaCortaGantt(inicioVal)} → ${formatearFechaCortaGantt(finVal)} (${it.duracion || '-'}d)\nAvance: ${it.avance}% (${it.estado})`;
+
+      if (inicioVal && finVal) {
+        const startDiff = Math.max(0, diferenciaDiasIso(minFecha, inicioVal));
+        const durDias = Math.max(1, diferenciaDiasIso(inicioVal, finVal) + 1);
+        const leftPx = startDiff * pxPorDia;
+        const widthPx = Math.max(pxPorDia * 0.75, durDias * pxPorDia - 4);
+
+        if (it.esEtapa) {
+          barraHtml = `
+            <div class="gantt-stage-bar" style="left:${leftPx}px; width:${widthPx}px;" title="${safeTooltip.replace(/"/g, '&quot;')}">
+              <div class="gantt-stage-bar-fill" style="width:${it.avance}%;"></div>
+            </div>
+          `;
+        } else {
+          barraHtml = `
+            <div class="gantt-task-bar ${estadoCls}" style="left:${leftPx}px; width:${widthPx}px;" title="${safeTooltip.replace(/"/g, '&quot;')}">
+              <div class="gantt-task-bar-fill" style="width:${it.avance}%;"></div>
+              <span class="gantt-bar-text">${it.avance}%</span>
+            </div>
+          `;
+        }
       }
     }
 
@@ -723,10 +871,10 @@ function construirSplitViewGantt(ganttData) {
           <span class="gantt-legend-item"><span class="gantt-legend-dot is-done"></span> Completada</span>
           <span class="gantt-legend-item"><span class="gantt-legend-dot is-progress"></span> En curso</span>
           <span class="gantt-legend-item"><span class="gantt-legend-dot is-pending"></span> Pendiente</span>
-          <span class="gantt-legend-item"><span class="gantt-legend-today"></span> Hoy</span>
+          ${esModoRelativo ? '' : '<span class="gantt-legend-item"><span class="gantt-legend-today"></span> Hoy</span>'}
         </div>
         <span class="text-muted" style="font-size:11.5px;">
-          ${ganttData.archivoOrigen ? `Origen: ${ganttData.archivoOrigen} • ` : ''}${items.length} ítems cargados
+          ${esModoRelativo ? 'Escala: Días relativos • ' : ''}${ganttData.archivoOrigen ? `Origen: ${ganttData.archivoOrigen} • ` : ''}${items.length} ítems cargados
         </span>
       </div>
     </div>
