@@ -5,7 +5,6 @@ services:
   # 1. Base de Datos Relacional PostgreSQL 16
   db:
     image: postgres:16-alpine
-    container_name: dashmch_postgres
     restart: unless-stopped
     environment:
       POSTGRES_DB: ${DB_NAME:-dashmch_db}
@@ -29,7 +28,6 @@ services:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    container_name: dashmch_backend
     restart: unless-stopped
     depends_on:
       db:
@@ -55,7 +53,6 @@ services:
     build:
       context: .
       dockerfile: frontend/Dockerfile
-    container_name: dashmch_frontend
     restart: unless-stopped
     depends_on:
       - backend
