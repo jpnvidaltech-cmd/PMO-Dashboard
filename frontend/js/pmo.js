@@ -212,6 +212,7 @@ function renderFilasTabla(proyectosFiltrados) {
             ${p.fechaLimite ? `<span class="pmo-meta-sep">•</span>${calcularBadgePlazo(p.fechaLimite)}` : ''}
             ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${p.riesgos.replace(/"/g, '&quot;')}"><span class="material-symbols-outlined">warning</span></span>` : ''}
             ${cantTickets > 0 ? `<span class="pmo-meta-indicator" title="${cantTickets} ticket(s) vinculados"><span class="material-symbols-outlined">confirmation_number</span>${cantTickets}</span>` : ''}
+            ${p.origen === 'planner' ? `<span class="pmo-meta-indicator is-planner" title="Sincronizado desde Microsoft Planner"><span class="material-symbols-outlined">view_kanban</span>Planner</span>` : ''}
             ${(p.gantt && Array.isArray(p.gantt.items) && p.gantt.items.length > 0) ? `<button type="button" class="pmo-meta-indicator is-gantt" onclick="abrirGanttProyecto('${idKey}')" title="Ver cronograma Gantt (${p.gantt.items.length} ítems)"><span class="material-symbols-outlined">view_timeline</span>Gantt</button>` : ''}
           </div>
         </td>

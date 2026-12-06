@@ -36,6 +36,8 @@ function formatearProyectoRow(row) {
     },
     tickets: Array.isArray(row.tickets) ? row.tickets : [],
     gantt: row.gantt || null,
+    origen: row.origen || 'manual',
+    plannerId: row.planner_id || null,
     creadoPor: row.creado_por,
     actualizadoPor: row.actualizado_por,
     createdAt: row.created_at,
@@ -131,9 +133,9 @@ router.post('/', requireAuth, requireRole(['admin', 'pmo']), async (req, res) =>
         id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
         estado, prioridad, complejidad, solicitante, responsable, dependencias,
         proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
-        creado_por, actualizado_por
+        origen, planner_id, creado_por, actualizado_por
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $22
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $24
       ) RETURNING *
     `;
 
@@ -169,6 +171,8 @@ router.post('/', requireAuth, requireRole(['admin', 'pmo']), async (req, res) =>
       p.descripcion ? p.descripcion.trim() : null,
       hitosJson,
       ticketsJson,
+      p.origen || 'manual',
+      p.plannerId ? String(p.plannerId).trim() : null,
       req.user.id,
     ];
 
@@ -229,9 +233,11 @@ router.put('/:id', requireAuth, requireRole(['admin', 'pmo']), async (req, res) 
         descripcion = $18,
         hitos = COALESCE($19, hitos),
         tickets = COALESCE($20, tickets),
-        actualizado_por = $21,
+        origen = COALESCE($21, origen),
+        planner_id = COALESCE($22, planner_id),
+        actualizado_por = $23,
         updated_at = NOW()
-      WHERE id = $22
+      WHERE id = $24
       RETURNING *
     `;
 
@@ -259,6 +265,8 @@ router.put('/:id', requireAuth, requireRole(['admin', 'pmo']), async (req, res) 
       p.descripcion !== undefined ? (p.descripcion ? p.descripcion.trim() : null) : anterior.descripcion,
       hitosJson,
       ticketsJson,
+      p.origen || null,
+      p.plannerId !== undefined ? (p.plannerId ? String(p.plannerId).trim() : null) : null,
       req.user.id,
       id,
     ];
@@ -441,9 +449,9 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
           id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
           estado, prioridad, complejidad, solicitante, responsable, dependencias,
           proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets, gantt,
-          creado_por, actualizado_por
+          origen, planner_id, creado_por, actualizado_por
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $23
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $25
         ) ON CONFLICT (id) DO UPDATE SET
           proyecto = EXCLUDED.proyecto,
           expediente = EXCLUDED.expediente,
@@ -465,6 +473,8 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
           hitos = EXCLUDED.hitos,
           tickets = EXCLUDED.tickets,
           gantt = COALESCE(EXCLUDED.gantt, proyectos.gantt),
+          origen = COALESCE(EXCLUDED.origen, proyectos.origen),
+          planner_id = COALESCE(EXCLUDED.planner_id, proyectos.planner_id),
           actualizado_por = EXCLUDED.actualizado_por,
           updated_at = NOW()
       `, [
@@ -490,6 +500,8 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
         JSON.stringify(p.hitos || { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false }),
         JSON.stringify(p.tickets || []),
         p.gantt ? JSON.stringify(p.gantt) : null,
+        p.origen || 'manual',
+        p.plannerId ? String(p.plannerId).trim() : null,
         req.user.id,
       ]);
       insertados++;

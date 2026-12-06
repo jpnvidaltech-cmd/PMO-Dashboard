@@ -40,6 +40,11 @@
           <span>Importar de Copilot</span>
         </button>
 
+        <button class="btn btn-topbar-neutral rbac-write" onclick="abrirModalImportarPlanner()" title="Importar o actualizar proyectos desde Microsoft Planner (.csv / .xlsx)">
+          <span class="material-symbols-outlined icon-accent">view_kanban</span>
+          <span>Importar Planner</span>
+        </button>
+
         <button class="btn btn-topbar-success" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
           <span class="material-symbols-outlined">table_view</span>
           <span>Exportar Excel</span>
@@ -643,6 +648,69 @@
     </div>
   </div>
 
+  <!-- MODAL: Importar / Actualizar desde Microsoft Planner (.csv / .xlsx) -->
+  <div class="modal-overlay" id="modalImportarPlanner">
+    <div class="modal-content modal-admin-users">
+      <div class="modal-header modal-admin-header">
+        <div class="modal-admin-title-group">
+          <div class="modal-admin-icon">
+            <span class="material-symbols-outlined">view_kanban</span>
+          </div>
+          <div>
+            <h2>Importar desde Microsoft Planner</h2>
+            <small class="text-muted">Sube la exportación (.csv o .xlsx) de Planner. Cada Depósito se asigna como Plataforma.</small>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" onclick="cerrarModalImportarPlanner()" aria-label="Cerrar modal">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="modal-body modal-admin-body" style="display:flex; flex-direction:column; gap:14px;">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; padding:12px; border:1px dashed var(--border); border-radius:10px;">
+          <div style="font-size:12.5px;" class="text-muted">
+            El sistema detecta el bloque legible, cruza por <strong>Id. de tarea</strong> para actualizar sin duplicar y conserva tu Gantt y Proveedor Externo.
+          </div>
+          <label class="btn btn-primary" style="cursor:pointer; display:inline-flex; align-items:center; gap:6px; flex-shrink:0;">
+            <span class="material-symbols-outlined" style="font-size:17px;">upload_file</span>
+            <span>Seleccionar archivo Planner</span>
+            <input type="file" id="plannerFileInput" style="display:none;" accept=".csv,.xlsx,.xls" onchange="manejarArchivoPlanner(event)">
+          </label>
+        </div>
+
+        <div id="plannerPreviewContainer" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div id="plannerPreviewSummary" style="font-size:12.5px;"></div>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
+              <input type="checkbox" checked onchange="toggleTodosPlannerPreview(this.checked)">
+              <span>Seleccionar todos</span>
+            </label>
+          </div>
+
+          <div class="table-container admin-users-table-wrap" style="max-height: 360px; overflow-y: auto;">
+            <table class="pmo-table admin-users-table">
+              <thead>
+                <tr>
+                  <th style="width: 6%; text-align:center;">Incluir</th>
+                  <th style="width: 18%;">Acción</th>
+                  <th style="width: 20%;">Plataforma (Depósito)</th>
+                  <th style="width: 38%;">Proyecto / Checklist</th>
+                  <th style="width: 18%;">Estado destino</th>
+                </tr>
+              </thead>
+              <tbody id="plannerPreviewBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-outline" onclick="cerrarModalImportarPlanner()">Cancelar</button>
+        <button type="button" id="btnConfirmarImportPlanner" class="btn btn-primary" disabled onclick="confirmarImportacionPlanner()">Confirmar Importación</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Contenedor de Notificaciones Toast -->
   <div id="toastContainer" class="toast-container"></div>
 
@@ -655,6 +723,7 @@
   <script src="js/planner.js"></script>
   <script src="js/gantt.js"></script>
   <script src="js/import.js"></script>
+  <script src="js/planner-import.js"></script>
   <script src="js/export.js"></script>
   <script src="js/app.js"></script>
 
