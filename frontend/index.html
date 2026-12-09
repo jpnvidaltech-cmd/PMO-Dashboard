@@ -20,50 +20,25 @@
 </head>
 <body>
 
-  <!-- Encabezado Principal (Top Bar Ejecutivo) -->
+  <!-- Encabezado Principal (Top Bar Doble Fila Contextual) -->
   <header class="app-header">
+    <!-- Fila 1: Identidad, Gobernanza y Sesión -->
     <div class="app-header-inner">
       <div class="brand-container">
         <div class="brand-logo">
           <span class="material-symbols-outlined">analytics</span>
         </div>
-        <div>
-          <div class="brand-title">PMO Manager V2</div>
-          <div class="brand-subtitle">Cartera TI &amp; Integración Copilot</div>
+        <div class="brand-text-inline">
+          <span class="brand-title">PMO Manager V2</span>
+          <span class="brand-subtitle">Cartera TI &amp; Integración Copilot</span>
         </div>
       </div>
 
-      <div class="header-actions">
-        <!-- Botón Destacado de Copilot -->
-        <button class="btn btn-topbar-success rbac-write" onclick="abrirModalImportar()">
-          <span class="material-symbols-outlined">auto_awesome</span>
-          <span>Importar de Copilot</span>
-        </button>
+      <div class="header-actions header-governance">
+        <div id="headerAdminGroup" class="topbar-pill-group" style="display: none;"></div>
 
-        <button class="btn btn-topbar-neutral rbac-write" onclick="abrirModalImportarPlanner()" title="Importar o actualizar proyectos desde Microsoft Planner (.csv / .xlsx)">
-          <span class="material-symbols-outlined icon-accent">view_kanban</span>
-          <span>Importar Planner</span>
-        </button>
-
-        <button class="btn btn-topbar-success" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
-          <span class="material-symbols-outlined">table_view</span>
-          <span>Exportar Excel</span>
-        </button>
-
-        <button class="btn btn-topbar-neutral" onclick="backupJSON()" title="Descargar copia de seguridad en formato JSON">
-          <span class="material-symbols-outlined icon-accent">save</span>
-          <span>Backup</span>
-        </button>
-
-        <label class="btn btn-topbar-neutral rbac-write" style="cursor: pointer;" title="Restaurar backup previo">
-          <span class="material-symbols-outlined">folder_open</span>
-          <span>Restaurar</span>
-          <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
-        </label>
-
-        <button class="btn btn-topbar-neutral btn-theme-toggle" id="btnThemeToggle" onclick="toggleTheme()" title="Cambiar entre Modo Claro y Modo Oscuro">
+        <button class="btn-topbar-icon" id="btnThemeToggle" onclick="toggleTheme()" aria-label="Cambiar tema claro u oscuro" title="Cambiar entre Modo Claro y Modo Oscuro">
           <span class="material-symbols-outlined" id="themeToggleIcon">dark_mode</span>
-          <span id="themeToggleLabel">Oscuro</span>
         </button>
 
         <div class="header-divider"></div>
@@ -73,25 +48,57 @@
       </div>
     </div>
 
-    <!-- Pestañas de Navegación -->
+    <!-- Fila 2: Navegación de Trabajo + Acciones de Cartera -->
     <nav class="nav-tabs-bar" aria-label="Navegación principal">
-      <div class="nav-tabs-inner">
-        <button class="nav-tab active" id="tab-dashboard" onclick="mostrarVista('dashboard')">
-          <span class="material-symbols-outlined">dashboard</span>
-          <span>Dashboard</span>
-        </button>
-        <button class="nav-tab" id="tab-pmo" onclick="mostrarVista('pmo')">
-          <span class="material-symbols-outlined">table_rows</span>
-          <span>Matriz PMO</span>
-        </button>
-        <button class="nav-tab" id="tab-planner" onclick="mostrarVista('planner')">
-          <span class="material-symbols-outlined">flag</span>
-          <span>Planner de Hitos</span>
-        </button>
-        <button class="nav-tab" id="tab-gantt" onclick="mostrarVista('gantt')">
-          <span class="material-symbols-outlined">view_timeline</span>
-          <span>Gantt</span>
-        </button>
+      <div class="nav-tabs-row">
+        <div class="nav-tabs-inner">
+          <button class="nav-tab active" id="tab-dashboard" onclick="mostrarVista('dashboard')">
+            <span class="material-symbols-outlined">dashboard</span>
+            <span>Dashboard</span>
+          </button>
+          <button class="nav-tab" id="tab-pmo" onclick="mostrarVista('pmo')">
+            <span class="material-symbols-outlined">table_rows</span>
+            <span>Matriz PMO</span>
+          </button>
+          <button class="nav-tab" id="tab-planner" onclick="mostrarVista('planner')">
+            <span class="material-symbols-outlined">flag</span>
+            <span>Planner de Hitos</span>
+          </button>
+          <button class="nav-tab" id="tab-gantt" onclick="mostrarVista('gantt')">
+            <span class="material-symbols-outlined">view_timeline</span>
+            <span>Gantt</span>
+          </button>
+        </div>
+
+        <div class="header-portfolio-actions">
+          <button class="btn btn-topbar-success rbac-write" onclick="abrirModalImportar()">
+            <span class="material-symbols-outlined">auto_awesome</span>
+            <span>Importar de Copilot</span>
+          </button>
+
+          <button class="btn btn-topbar-neutral rbac-write" onclick="abrirModalImportarPlanner()" title="Importar o actualizar proyectos desde Microsoft Planner (.csv / .xlsx)">
+            <span class="material-symbols-outlined icon-accent">view_kanban</span>
+            <span>Importar Planner</span>
+          </button>
+
+          <button class="btn btn-topbar-success" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
+            <span class="material-symbols-outlined">table_view</span>
+            <span>Exportar Excel</span>
+          </button>
+
+          <div class="topbar-pill-group">
+            <button type="button" class="topbar-pill-btn" onclick="backupJSON()" title="Descargar copia de seguridad en formato JSON">
+              <span class="material-symbols-outlined icon-accent">save</span>
+              <span>Backup</span>
+            </button>
+
+            <label class="topbar-pill-btn rbac-write" style="cursor: pointer;" title="Restaurar backup previo">
+              <span class="material-symbols-outlined">folder_open</span>
+              <span>Restaurar</span>
+              <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
+            </label>
+          </div>
+        </div>
       </div>
     </nav>
   </header>

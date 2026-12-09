@@ -36,10 +36,15 @@
    */
   function actualizarBarraUsuarioUI() {
     const userContainer = document.getElementById("headerUserWidget");
+    const adminGroup = document.getElementById("headerAdminGroup");
     if (!userContainer) return;
 
     const user = API.getUser();
     if (!user) {
+      if (adminGroup) {
+        adminGroup.innerHTML = "";
+        adminGroup.style.display = "none";
+      }
       userContainer.innerHTML = `
         <button class="btn-topbar-neutral" onclick="mostrarModalLogin()">
           <span class="material-symbols-outlined">login</span>
@@ -58,32 +63,35 @@
 
     const rolInfo = rolLabels[user.rol] || { label: user.rol, class: 'badge-role-lector' };
 
-    let adminButton = '';
-    if (user.rol === 'admin') {
-      adminButton = `
-        <button class="btn-topbar-neutral" onclick="abrirModalAdminUsuarios()" title="Gestionar Cuentas y Accesos">
-          <span class="material-symbols-outlined icon-accent">group</span>
-          <span>Usuarios</span>
-        </button>
-        <button class="btn-topbar-neutral" onclick="abrirModalAdminAuditoria()" title="Ver Log de Auditoría del Sistema">
-          <span class="material-symbols-outlined icon-accent">history</span>
-          <span>Auditoría</span>
-        </button>
-      `;
+    if (adminGroup) {
+      if (user.rol === 'admin') {
+        adminGroup.innerHTML = `
+          <button type="button" class="topbar-pill-btn" onclick="abrirModalAdminUsuarios()" title="Gestionar Cuentas y Accesos">
+            <span class="material-symbols-outlined icon-accent">group</span>
+            <span>Usuarios</span>
+          </button>
+          <button type="button" class="topbar-pill-btn" onclick="abrirModalAdminAuditoria()" title="Ver Log de Auditoría del Sistema">
+            <span class="material-symbols-outlined icon-audit">history</span>
+            <span>Auditoría</span>
+          </button>
+        `;
+        adminGroup.style.display = "inline-flex";
+      } else {
+        adminGroup.innerHTML = "";
+        adminGroup.style.display = "none";
+      }
     }
 
     userContainer.innerHTML = `
-      <div class="user-profile-badge">
+      <div class="user-profile-compact">
         <div class="user-avatar">${(user.nombre_completo || user.username).charAt(0).toUpperCase()}</div>
         <div class="user-info-text">
           <span class="user-name">${user.nombre_completo || user.username}</span>
           <span class="user-role ${rolInfo.class}">${rolInfo.label}</span>
         </div>
       </div>
-      ${adminButton}
-      <button class="btn-topbar-logout" onclick="API.Auth.logout()" title="Cerrar Sesión Segura">
+      <button type="button" class="btn-topbar-logout-icon" onclick="API.Auth.logout()" title="Cerrar Sesión Segura" aria-label="Cerrar sesión">
         <span class="material-symbols-outlined">logout</span>
-        <span>Salir</span>
       </button>
     `;
 
