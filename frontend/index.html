@@ -60,6 +60,10 @@
             <span class="material-symbols-outlined">table_rows</span>
             <span>Matriz PMO</span>
           </button>
+          <button class="nav-tab" id="tab-espacial" onclick="mostrarVista('espacial')">
+            <span class="material-symbols-outlined">neurology</span>
+            <span>Matriz Espacial</span>
+          </button>
           <button class="nav-tab" id="tab-planner" onclick="mostrarVista('planner')">
             <span class="material-symbols-outlined">flag</span>
             <span>Planner de Hitos</span>
@@ -107,6 +111,7 @@
   <main class="main-content">
     <section id="dashboard" class="view-section"></section>
     <section id="pmo" class="view-section" style="display: none;"></section>
+    <section id="espacial" class="view-section" style="display: none;"></section>
     <section id="planner" class="view-section" style="display: none;"></section>
     <section id="gantt" class="view-section" style="display: none;"></section>
   </main>
@@ -729,6 +734,7 @@
   <script src="js/pmo.js"></script>
   <script src="js/planner.js"></script>
   <script src="js/gantt.js"></script>
+  <script src="js/espacial.js"></script>
   <script src="js/import.js"></script>
   <script src="js/planner-import.js"></script>
   <script src="js/export.js"></script>

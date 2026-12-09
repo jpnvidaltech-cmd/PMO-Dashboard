@@ -66,6 +66,8 @@ function mostrarVista(id) {
     renderDashboard();
   } else if (id === "pmo") {
     renderPMO();
+  } else if (id === "espacial") {
+    if (typeof renderEspacial === "function") renderEspacial();
   } else if (id === "planner") {
     renderPlanner();
   } else if (id === "gantt") {

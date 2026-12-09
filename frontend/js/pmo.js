@@ -1303,6 +1303,10 @@ function guardarProyectoDesdeModal(e) {
   renderPMO(true); // Forzar reconstrucción por si cambiaron áreas o tipos
   renderDashboard();
   renderPlanner();
+  if (typeof renderEspacial === "function") {
+    const espSec = document.getElementById("espacial");
+    if (espSec && espSec.style.display !== "none") renderEspacial();
+  }
 }
 
 function verProyecto(id) {
@@ -1338,6 +1342,10 @@ function eliminarProyecto(id) {
     renderPMO(true);
     renderDashboard();
     renderPlanner();
+    if (typeof renderEspacial === "function") {
+      const espSec = document.getElementById("espacial");
+      if (espSec && espSec.style.display !== "none") renderEspacial();
+    }
   }
 }
 
