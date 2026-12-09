@@ -18,7 +18,9 @@ let spatialState = {
   selectedProjKey: null,
   filterMode: "todas", // "todas" | "criticas" | "riesgo" | "dependencias"
   searchQuery: "",
-  zoom: 1
+  zoom: 0.78,
+  panX: 0,
+  panY: 0
 };
 
 function normalizarClaveEspacial(str) {
@@ -180,7 +182,9 @@ function espacialIrNivel1() {
   spatialState.selectedSecId = null;
   spatialState.selectedPlatId = null;
   spatialState.selectedProjKey = null;
-  spatialState.zoom = 1;
+  spatialState.zoom = 0.85;
+  spatialState.panX = 0;
+  spatialState.panY = 0;
   renderEspacial();
 }
 
@@ -192,12 +196,18 @@ function espacialSeleccionarSecretaria(secId) {
   spatialState.selectedSecId = secId;
   spatialState.selectedPlatId = null;
   spatialState.selectedProjKey = null;
+  spatialState.zoom = 0.78;
+  spatialState.panX = 0;
+  spatialState.panY = 0;
   renderEspacial();
 }
 
 function espacialSeleccionarPlataforma(platId) {
   spatialState.selectedPlatId = spatialState.selectedPlatId === platId ? null : platId;
   spatialState.selectedProjKey = null;
+  spatialState.zoom = spatialState.selectedPlatId ? 0.82 : 0.78;
+  spatialState.panX = 0;
+  spatialState.panY = 0;
   renderEspacial();
 }
 
@@ -223,17 +233,64 @@ function espacialBuscarTexto(val) {
   }
 }
 
-function espacialAjustarZoom(delta) {
-  spatialState.zoom = Math.min(1.45, Math.max(0.65, Number((spatialState.zoom + delta).toFixed(2))));
+function aplicarTransformEspacial() {
   const stage = document.getElementById("spatialCanvasStage");
   const label = document.getElementById("spatialZoomReadout");
-  if (stage) stage.style.transform = `scale(${spatialState.zoom})`;
+  if (stage) {
+    stage.style.transform = `translate(${spatialState.panX}px, ${spatialState.panY}px) scale(${spatialState.zoom})`;
+  }
   if (label) label.textContent = `${Math.round(spatialState.zoom * 100)}%`;
 }
 
+function espacialAjustarZoom(delta) {
+  spatialState.zoom = Math.min(2.4, Math.max(0.45, Number((spatialState.zoom + delta).toFixed(2))));
+  aplicarTransformEspacial();
+}
+
 function espacialResetZoom() {
-  spatialState.zoom = 1;
-  espacialAjustarZoom(0);
+  spatialState.zoom = spatialState.selectedSecId ? 0.78 : 0.85;
+  spatialState.panX = 0;
+  spatialState.panY = 0;
+  aplicarTransformEspacial();
+}
+
+function inicializarInteraccionViewportEspacial() {
+  const viewport = document.getElementById("spatialStageViewport");
+  if (!viewport) return;
+
+  viewport.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    const delta = e.deltaY < 0 ? 0.1 : -0.1;
+    espacialAjustarZoom(delta);
+  }, { passive: false });
+
+  viewport.addEventListener("mousedown", (e) => {
+    if (e.target.closest(".spatial-orb-btn")) return;
+    window.__spatialPan = {
+      dragging: true,
+      startX: e.clientX,
+      startY: e.clientY,
+      origPanX: spatialState.panX,
+      origPanY: spatialState.panY
+    };
+    viewport.classList.add("is-panning");
+  });
+
+  if (!window.__spatialPanListenersBound) {
+    window.__spatialPanListenersBound = true;
+    window.addEventListener("mousemove", (e) => {
+      if (!window.__spatialPan || !window.__spatialPan.dragging) return;
+      spatialState.panX = window.__spatialPan.origPanX + (e.clientX - window.__spatialPan.startX);
+      spatialState.panY = window.__spatialPan.origPanY + (e.clientY - window.__spatialPan.startY);
+      aplicarTransformEspacial();
+    });
+    window.addEventListener("mouseup", () => {
+      if (!window.__spatialPan || !window.__spatialPan.dragging) return;
+      window.__spatialPan.dragging = false;
+      const vp = document.getElementById("spatialStageViewport");
+      if (vp) vp.classList.remove("is-panning");
+    });
+  }
 }
 
 function renderEspacial() {
@@ -354,9 +411,9 @@ function renderEspacial() {
             </div>
           </div>
 
-          <div class="spatial-stage-viewport">
-            <div id="spatialCanvasStage" class="spatial-canvas-stage" style="transform: scale(${spatialState.zoom});">
-              <svg id="spatialSvgLayer" class="spatial-svg-layer" viewBox="0 0 1000 560" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="spatial-stage-viewport" id="spatialStageViewport" title="Usa la rueda del mouse para hacer Zoom In / Zoom Out y arrastra el fondo para desplazarte">
+            <div id="spatialCanvasStage" class="spatial-canvas-stage" style="transform: translate(${spatialState.panX}px, ${spatialState.panY}px) scale(${spatialState.zoom});">
+              <svg id="spatialSvgLayer" class="spatial-svg-layer" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet"></svg>
               <div id="spatialNodesLayer" class="spatial-nodes-layer"></div>
             </div>
           </div>
@@ -369,6 +426,7 @@ function renderEspacial() {
 
   dibujarGrafoEspacial(arbol, activeSec, activePlat);
   renderInspectorEspacial(arbol, activeSec, activePlat);
+  inicializarInteraccionViewportEspacial();
 }
 
 function svgElEspacial(tag, attrs = {}) {
@@ -392,8 +450,8 @@ function dibujarCurvaEspacial(svg, x1, y1, x2, y2, color, isDashed = false, opac
 }
 
 function crearEsferaHtml({ x, y, sizePx, colorHex, badgeTop, title, subtitle, onclickAttr, ondblclickAttr = "", borderHex = "", active = false, dimmed = false, isSatellite = false }) {
-  const leftPct = (x / 1000) * 100;
-  const topPct = (y / 560) * 100;
+  const leftPct = (x / 1200) * 100;
+  const topPct = (y / 720) * 100;
   const ringStyle = borderHex
     ? `border: 2.5px solid ${borderHex};`
     : `border: 2px solid rgba(255,255,255,0.45);`;
@@ -436,12 +494,12 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
 
   // NIVEL 1: Ministerio (Centro) -> Secretarías (Órbita planetaria conectada)
   if (!activeSec) {
-    const cx = 500;
-    const cy = 280;
+    const cx = 600;
+    const cy = 360;
     nodesHtml += crearEsferaHtml({
       x: cx,
       y: cy,
-      sizePx: 74,
+      sizePx: 82,
       colorHex: "#2563eb",
       badgeTop: "MCH",
       title: "Ministerio",
@@ -452,14 +510,14 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
 
     const secs = arbol.secretarias;
     const count = secs.length;
-    const rx = count <= 4 ? 275 : 335;
-    const ry = count <= 4 ? 155 : 185;
+    const rx = count <= 4 ? 300 : 380;
+    const ry = count <= 4 ? 185 : 230;
 
     secs.forEach((sec, idx) => {
       const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, count);
       const sx = cx + rx * Math.cos(angle);
       const sy = cy + ry * Math.sin(angle);
-      const size = Math.min(64, Math.max(40, 34 + Math.round(sec.totalProyectos * 1.4)));
+      const size = Math.min(68, Math.max(42, 36 + Math.round(sec.totalProyectos * 1.4)));
 
       dibujarCurvaEspacial(svg, cx, cy, sx, sy, sec.colorHex, false, 0.55);
       nodesHtml += crearEsferaHtml({
@@ -479,84 +537,43 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
     return;
   }
 
-  // NIVEL 2: Secretaría seleccionada -> Plataformas (y si hay Plataforma enfocada, Satélites de Proyectos)
-  const coreX = 95;
-  const coreY = 82;
-  nodesHtml += crearEsferaHtml({
-    x: coreX,
-    y: coreY,
-    sizePx: 34,
-    colorHex: "#2563eb",
-    badgeTop: "MCH",
-    title: "Ministerio",
-    subtitle: "Volver Nivel 1",
-    onclickAttr: "espacialIrNivel1()"
-  });
-
-  // Otras Secretarías minimizadas en el borde izquierdo para cambio rápido
-  const otrasSecs = arbol.secretarias.filter(s => s.id !== activeSec.id).slice(0, 6);
-  otrasSecs.forEach((o, i) => {
-    const oy = 175 + i * 64;
-    dibujarCurvaEspacial(svg, coreX, coreY, 95, oy, o.colorHex, false, 0.25);
-    nodesHtml += crearEsferaHtml({
-      x: 95,
-      y: oy,
-      sizePx: 26,
-      colorHex: o.colorHex,
-      badgeTop: o.sigla,
-      title: o.nombre,
-      onclickAttr: `espacialSeleccionarSecretaria('${escapeEspacial(o.id)}')`,
-      dimmed: true
-    });
-  });
-
-  // Esfera de Secretaría en Foco
-  const secX = activePlat ? 260 : 335;
-  const secY = 280;
-  dibujarCurvaEspacial(svg, coreX, coreY, secX, secY, activeSec.colorHex, false, 0.55);
-  nodesHtml += crearEsferaHtml({
-    x: secX,
-    y: secY,
-    sizePx: 66,
-    colorHex: activeSec.colorHex,
-    badgeTop: activeSec.sigla,
-    title: activeSec.nombre,
-    subtitle: `${activeSec.totalProyectos} proy · ${activeSec.plataformas.length} plat.`,
-    onclickAttr: "espacialSeleccionarPlataforma(null)",
-    active: !activePlat
-  });
-
-  // Distribución espacial de Plataformas de esa Secretaría
+  // NIVEL 2: Secretaría seleccionada EN EL CENTRO (sin línea a MCH ni lista izquierda de Secretarías)
+  const cx = 600;
+  const cy = 360;
   const plats = activeSec.plataformas;
   const platCoords = new Map();
 
   if (!activePlat) {
-    const pCount = plats.length;
-    plats.forEach((plat, idx) => {
-      let px = 690;
-      let py = 280;
+    nodesHtml += crearEsferaHtml({
+      x: cx,
+      y: cy,
+      sizePx: 78,
+      colorHex: activeSec.colorHex,
+      badgeTop: activeSec.sigla,
+      title: activeSec.nombre,
+      subtitle: `${activeSec.totalProyectos} proy · ${activeSec.plataformas.length} plat.`,
+      onclickAttr: "espacialIrNivel1()",
+      active: true
+    });
 
-      if (pCount === 1) {
-        px = 680;
-        py = 280;
-      } else if (pCount <= 6) {
-        const arcSpan = Math.min(390, (pCount - 1) * 84);
-        py = 280 - arcSpan / 2 + idx * (arcSpan / (pCount - 1));
-        const norm = (idx / (pCount - 1)) - 0.5;
-        px = 735 - Math.abs(norm) * 145;
-      } else {
-        // Dos arcos escalonados para cuando una Secretaría tiene 7-14+ plataformas
-        const col = idx % 2;
-        const row = Math.floor(idx / 2);
-        const rowsInCol = Math.ceil(pCount / 2);
-        py = 110 + row * (350 / Math.max(1, rowsInCol - 1));
-        px = col === 0 ? 595 : 825;
-      }
+    // Distribución radial 360° con radios variables (no equidistantes) para evitar superposición incluso con 20+ plataformas
+    const pCount = plats.length;
+    const tiers = pCount <= 6
+      ? [{ rx: 270, ry: 185 }]
+      : pCount <= 12
+        ? [{ rx: 230, ry: 165 }, { rx: 375, ry: 255 }]
+        : [{ rx: 205, ry: 145 }, { rx: 335, ry: 230 }, { rx: 470, ry: 300 }];
+
+    plats.forEach((plat, idx) => {
+      const tier = tiers[idx % tiers.length];
+      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, pCount) + ((idx % 2) * 0.04);
+      const px = cx + tier.rx * Math.cos(angle);
+      const py = cy + tier.ry * Math.sin(angle);
 
       platCoords.set(plat.id, { x: px, y: py });
-      dibujarCurvaEspacial(svg, secX, secY, px, py, plat.colorHex, false, 0.5);
+      dibujarCurvaEspacial(svg, cx, cy, px, py, plat.colorHex, false, 0.5);
 
-      const size = Math.min(54, Math.max(36, 32 + plat.proyectos.length * 2));
+      const size = Math.min(54, Math.max(34, 30 + plat.proyectos.length * 2.2));
       const critPlat = plat.proyectos.filter(item => esProyectoCriticoEspacial(item.p)).length;
       nodesHtml += crearEsferaHtml({
         x: px,
@@ -580,64 +597,48 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       const cA = platCoords.get(idA);
       const cB = platCoords.get(idB);
       if (cA && cB) {
-        dibujarCurvaEspacial(svg, cA.x, cA.y, cB.x, cB.y, "#fca5a5", true, 0.85);
+        dibujarCurvaEspacial(svg, cA.x, cA.y, cB.x, cB.y, "#fca5a5", true, 0.8);
       }
     });
   } else {
-    // Plataforma en Foco + Satélites de Proyectos alrededor (top 10 en órbita para evitar colisiones)
-    const platX = 510;
-    const platY = 280;
-    dibujarCurvaEspacial(svg, secX, secY, platX, platY, activePlat.colorHex, false, 0.65);
-
+    // Plataforma en el CENTRO + todos sus proyectos saliendo radialmente (con radios variables no equidistantes)
     nodesHtml += crearEsferaHtml({
-      x: platX,
-      y: platY,
-      sizePx: 58,
+      x: cx,
+      y: cy,
+      sizePx: 72,
       colorHex: activePlat.colorHex,
       badgeTop: activePlat.nombre.slice(0, 4).toUpperCase(),
       title: activePlat.nombre,
-      subtitle: `${activePlat.proyectos.length} proyectos`,
+      subtitle: `${activePlat.proyectos.length} proyectos (clic volver)`,
       onclickAttr: "espacialSeleccionarPlataforma(null)",
       active: !spatialState.selectedProjKey
     });
 
-    // Otras plataformas de la misma Secretaría en pequeño arriba/abajo para cambio ágil
-    const otrasPlats = plats.filter(pl => pl.id !== activePlat.id).slice(0, 4);
-    otrasPlats.forEach((op, idx) => {
-      const oy = idx < 2 ? (90 + idx * 65) : (415 + (idx - 2) * 65);
-      dibujarCurvaEspacial(svg, secX, secY, 315, oy, op.colorHex, false, 0.28);
-      nodesHtml += crearEsferaHtml({
-        x: 315,
-        y: oy,
-        sizePx: 24,
-        colorHex: op.colorHex,
-        badgeTop: op.nombre.slice(0, 2).toUpperCase(),
-        title: op.nombre,
-        onclickAttr: `espacialSeleccionarPlataforma('${escapeEspacial(op.id)}')`,
-        dimmed: true
-      });
-    });
-
-    // Ordenar proyectos priorizando críticos/riesgo en órbita (hasta 10 satélites limpios)
     const ordenados = [...activePlat.proyectos].sort((a, b) => {
       const score = x => (esProyectoRiesgoEspacial(x.p) ? 4 : 0) + (esProyectoCriticoEspacial(x.p) ? 2 : 0);
       return score(b) - score(a);
     });
-    const maxSatelites = 10;
+
+    const maxSatelites = 24;
     const visibles = ordenados.slice(0, maxSatelites);
     const extraCount = ordenados.length - visibles.length;
+    const n = visibles.length + (extraCount > 0 ? 1 : 0);
+
+    const pTiers = n <= 6
+      ? [{ rx: 255, ry: 185 }]
+      : n <= 12
+        ? [{ rx: 225, ry: 165 }, { rx: 375, ry: 255 }]
+        : [{ rx: 205, ry: 145 }, { rx: 335, ry: 225 }, { rx: 465, ry: 295 }];
 
     visibles.forEach(({ p, idKey }, idx) => {
-      const n = visibles.length + (extraCount > 0 ? 1 : 0);
-      const angle = n === 1 ? 0 : (-Math.PI * 0.44) + (idx * (Math.PI * 0.88)) / Math.max(1, n - 1);
-      const radiusX = n <= 5 ? 250 : 285;
-      const radiusY = n <= 5 ? 195 : 225;
-      const jx = platX + radiusX * Math.cos(angle);
-      const jy = platY + radiusY * Math.sin(angle);
+      const tier = pTiers[idx % pTiers.length];
+      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, n);
+      const jx = cx + tier.rx * Math.cos(angle);
+      const jy = cy + tier.ry * Math.sin(angle);
 
       const prioHex = colorPrioridadEspacial(p.prioridad);
       const isSelected = spatialState.selectedProjKey === idKey;
-      dibujarCurvaEspacial(svg, platX, platY, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.55);
+      dibujarCurvaEspacial(svg, cx, cy, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.55);
 
       const tituloCorto = (p.proyecto || "Sin nombre").length > 26
         ? `${(p.proyecto || "").slice(0, 24)}…`
@@ -646,7 +647,7 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       nodesHtml += crearEsferaHtml({
         x: jx,
         y: jy,
-        sizePx: 28,
+        sizePx: 32,
         colorHex: activePlat.colorHex,
         badgeTop: (p.codigo || "REQ").replace("REQ-", ""),
         title: `${p.codigo || "REQ"} · ${tituloCorto}`,
@@ -660,14 +661,14 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
     });
 
     if (extraCount > 0) {
-      const angle = Math.PI * 0.44;
-      const jx = platX + 285 * Math.cos(angle);
-      const jy = platY + 225 * Math.sin(angle);
-      dibujarCurvaEspacial(svg, platX, platY, jx, jy, "#94a3b8", true, 0.45);
+      const angle = (-Math.PI / 2) + (visibles.length * 2 * Math.PI) / n;
+      const jx = cx + 465 * Math.cos(angle);
+      const jy = cy + 295 * Math.sin(angle);
+      dibujarCurvaEspacial(svg, cx, cy, jx, jy, "#94a3b8", true, 0.45);
       nodesHtml += crearEsferaHtml({
         x: jx,
         y: jy,
-        sizePx: 28,
+        sizePx: 32,
         colorHex: "#64748b",
         badgeTop: `+${extraCount}`,
         title: `${extraCount} más en panel`,
