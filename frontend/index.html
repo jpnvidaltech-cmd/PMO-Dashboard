@@ -781,6 +781,19 @@
         </div>
 
         <div id="plannerPreviewContainer" style="display:none;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px; padding:10px 12px; background:var(--bg); border:1px solid var(--border); border-radius:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+              <label for="plannerAreaSelect" style="font-size:12px; font-weight:600; white-space:nowrap;">Secretaría destino:</label>
+              <select id="plannerAreaSelect" onchange="cambiarAreaDestinoPlanner(this.value)" style="font-size:12px; padding:5px 8px; border-radius:6px; border:1px solid var(--border); background:var(--card-bg); color:var(--text); min-width:190px;"></select>
+              <input type="text" id="plannerAreaCustomInput" placeholder="Escribir Secretaría..." oninput="renderPreviewPlanner()" style="display:none; font-size:12px; padding:5px 8px; border-radius:6px; border:1px solid var(--border); background:var(--card-bg); color:var(--text); width:180px;">
+              <span id="plannerAreaHint" class="text-muted" style="font-size:11px;"></span>
+            </div>
+            <label style="display:inline-flex; align-items:center; gap:6px; font-size:11.5px; cursor:pointer;" title="Si está desmarcado, los proyectos existentes conservan su Secretaría actual">
+              <input type="checkbox" id="plannerAplicarAreaExistentes" onchange="renderPreviewPlanner()">
+              <span>Aplicar también a existentes</span>
+            </label>
+          </div>
+
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div id="plannerPreviewSummary" style="font-size:12.5px;"></div>
             <label style="display:inline-flex; align-items:center; gap:6px; font-size:12px; cursor:pointer;">
@@ -789,15 +802,16 @@
             </label>
           </div>
 
-          <div class="table-container admin-users-table-wrap" style="max-height: 360px; overflow-y: auto;">
+          <div class="table-container admin-users-table-wrap" style="max-height: 340px; overflow-y: auto;">
             <table class="pmo-table admin-users-table">
               <thead>
                 <tr>
                   <th style="width: 6%; text-align:center;">Incluir</th>
-                  <th style="width: 18%;">Acción</th>
-                  <th style="width: 20%;">Plataforma (Depósito)</th>
-                  <th style="width: 38%;">Proyecto / Checklist</th>
-                  <th style="width: 18%;">Estado destino</th>
+                  <th style="width: 15%;">Acción</th>
+                  <th style="width: 15%;">Secretaría</th>
+                  <th style="width: 18%;">Plataforma (Depósito)</th>
+                  <th style="width: 30%;">Proyecto / Checklist</th>
+                  <th style="width: 16%;">Estado destino</th>
                 </tr>
               </thead>
               <tbody id="plannerPreviewBody"></tbody>

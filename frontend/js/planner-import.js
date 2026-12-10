@@ -55,12 +55,97 @@ function mapearPrioridadPlanner(priority, etiquetas = "") {
   return "Media";
 }
 
-function inferirAreaDesdePlan(nombrePlan) {
-  const n = normalizarCabeceraPlanner(nombrePlan);
+const AREAS_BASE_PLANNER = [
+  "Trabajo",
+  "Empleo",
+  "Educación",
+  "Seguridad Social",
+  "Infancia, Adolescencia y Familia",
+  "INET",
+  "Ministerio"
+];
+
+function inferirAreaDesdeTexto(texto) {
+  const n = normalizarCabeceraPlanner(texto);
+  if (!n) return "";
+
+  if (n.includes("educacion") || n.includes("educativo")) return "Educación";
+  if (n.includes("inet")) return "INET";
+  if (n.includes("infancia") || n.includes("ninez") || n.includes("adolescencia") || n.includes("familia")) return "Infancia, Adolescencia y Familia";
+  if (n.includes("seguridad social") || n.includes("seguridad")) return "Seguridad Social";
   if (n.includes("empleo")) return "Empleo";
-  if (n.includes("seguridad")) return "Seguridad Social";
+  if (n.includes("ministerio") || n.includes("capital humano") || n.includes("mch")) return "Ministerio";
   if (n.includes("trabajo")) return "Trabajo";
-  return "Trabajo";
+
+  if (typeof proyectos !== "undefined" && Array.isArray(proyectos)) {
+    const areasExistentes = [...new Set(proyectos.map(p => (p.area || "").trim()).filter(Boolean))];
+    for (const area of areasExistentes) {
+      const areaNorm = normalizarCabeceraPlanner(area);
+      if (areaNorm.length >= 3 && n.includes(areaNorm)) return area;
+    }
+  }
+  return "";
+}
+
+function inferirAreaDesdePlan(nombrePlan, fileName = "") {
+  const desdePlan = inferirAreaDesdeTexto(nombrePlan);
+  if (desdePlan) return { area: desdePlan, detectada: true };
+  const desdeArchivo = inferirAreaDesdeTexto(fileName);
+  if (desdeArchivo) return { area: desdeArchivo, detectada: true };
+  return { area: "Trabajo", detectada: false };
+}
+
+function obtenerCatalogoAreasPlanner() {
+  const existentes = typeof proyectos !== "undefined" && Array.isArray(proyectos)
+    ? proyectos.map(p => (p.area || "").trim()).filter(Boolean)
+    : [];
+  return [...new Set([...AREAS_BASE_PLANNER, ...existentes])].sort((a, b) => a.localeCompare(b, "es"));
+}
+
+function poblarSelectorAreaPlanner(areaInicial, detectada) {
+  const sel = document.getElementById("plannerAreaSelect");
+  const customInput = document.getElementById("plannerAreaCustomInput");
+  const hint = document.getElementById("plannerAreaHint");
+  const chkExistentes = document.getElementById("plannerAplicarAreaExistentes");
+  if (!sel) return;
+
+  const areas = obtenerCatalogoAreasPlanner();
+  if (areaInicial && !areas.includes(areaInicial)) areas.unshift(areaInicial);
+
+  sel.innerHTML = areas.map(a => {
+    const safe = a.replace(/"/g, "&quot;");
+    return `<option value="${safe}">${a}</option>`;
+  }).join("") + `<option value="__custom__">+ Otra Secretaría...</option>`;
+
+  sel.value = areaInicial || "Trabajo";
+  if (customInput) {
+    customInput.value = "";
+    customInput.style.display = "none";
+  }
+  if (chkExistentes) chkExistentes.checked = false;
+  if (hint) {
+    hint.textContent = detectada ? "Detectada automáticamente" : "No detectada en título/archivo (puedes elegirla)";
+  }
+}
+
+function cambiarAreaDestinoPlanner(val) {
+  const customInput = document.getElementById("plannerAreaCustomInput");
+  if (customInput) {
+    customInput.style.display = val === "__custom__" ? "inline-block" : "none";
+    if (val === "__custom__") customInput.focus();
+  }
+  renderPreviewPlanner();
+}
+
+function obtenerAreaDestinoPlanner() {
+  const sel = document.getElementById("plannerAreaSelect");
+  const customInput = document.getElementById("plannerAreaCustomInput");
+  if (!sel) return plannerPlanMeta.areaInferida || "Trabajo";
+  if (sel.value === "__custom__") {
+    const custom = (customInput ? customInput.value : "").trim();
+    return custom || plannerPlanMeta.areaInferida || "Trabajo";
+  }
+  return sel.value || plannerPlanMeta.areaInferida || "Trabajo";
 }
 
 function limpiarNotasPlanner(rawNotas) {
@@ -245,6 +330,7 @@ function parsearArchivoPlanner(buffer, fileName = "") {
       prioridad: mapearPrioridadPlanner(priorityRaw, etiquetasRaw),
       responsable: asignado || creadoPor || "",
       solicitante: creadoPor || "",
+      areaEtiqueta: inferirAreaDesdeTexto(etiquetasRaw),
       fecha: fechaIni || new Date().toISOString().split("T")[0],
       fechaLimite: fechaLim,
       checklistItems: parsearChecklistPlanner(checklistStr, compStr),
@@ -258,11 +344,13 @@ function parsearArchivoPlanner(buffer, fileName = "") {
     throw new Error("No se encontraron tarjetas válidas en el archivo de Planner.");
   }
 
+  const areaInfo = inferirAreaDesdePlan(nombrePlan, fileName);
   return {
     meta: {
       nombrePlan: nombrePlan || "Plan Planner",
       fechaExport,
-      areaInferida: inferirAreaDesdePlan(nombrePlan)
+      areaInferida: areaInfo.area,
+      areaDetectada: areaInfo.detectada
     },
     tareas
   };
@@ -297,6 +385,7 @@ async function manejarArchivoPlanner(event) {
     const buffer = await file.arrayBuffer();
     const { meta, tareas } = parsearArchivoPlanner(buffer, file.name);
     plannerPlanMeta = meta;
+    poblarSelectorAreaPlanner(meta.areaInferida, meta.areaDetectada);
 
     plannerPreviewData = tareas.map(t => {
       const existente = proyectos.find(p =>
@@ -311,7 +400,8 @@ async function manejarArchivoPlanner(event) {
         selected: true,
         esActualizacion: Boolean(existente),
         existenteId: existente ? existente.id : null,
-        codigoExistente: existente ? existente.codigo : "Nuevo REQ"
+        codigoExistente: existente ? existente.codigo : "Nuevo REQ",
+        areaExistente: existente ? (existente.area || "") : ""
       };
     });
 
@@ -342,9 +432,16 @@ function renderPreviewPlanner() {
     `;
   }
 
+  const areaDestinoGlobal = obtenerAreaDestinoPlanner();
+  const aplicarExistentes = Boolean(document.getElementById("plannerAplicarAreaExistentes")?.checked);
+
   tbody.innerHTML = plannerPreviewData.map((item, idx) => {
     const safeTitle = String(item.proyecto).replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const safeDep = String(item.dependencias || "-").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const areaMostrada = item.esActualizacion && !aplicarExistentes && item.areaExistente
+      ? item.areaExistente
+      : (item.areaEtiqueta || areaDestinoGlobal);
+    const safeArea = String(areaMostrada).replace(/</g, "&lt;").replace(/>/g, "&gt;");
     const accionBadge = item.esActualizacion
       ? `<span class="badge-mono-code" style="background:rgba(59,130,246,0.14); color:#2563eb;">Actualizar ${item.codigoExistente}</span>`
       : `<span class="badge-mono-code" style="background:rgba(16,185,129,0.14); color:#059669;">Nuevo REQ</span>`;
@@ -355,6 +452,7 @@ function renderPreviewPlanner() {
           <input type="checkbox" ${item.selected ? "checked" : ""} onchange="toggleSeleccionPlannerPreview(${idx}, this.checked)">
         </td>
         <td>${accionBadge}</td>
+        <td><span style="font-size:12px; font-weight:500;">${safeArea}</span></td>
         <td><span class="badge-dep">${safeDep}</span></td>
         <td>
           <div style="font-weight:600; font-size:12.5px;">${safeTitle}</div>
@@ -394,10 +492,13 @@ function confirmarImportacionPlanner() {
   const seleccionados = plannerPreviewData.filter(i => i.selected);
   if (seleccionados.length === 0) return;
 
+  const areaDestinoGlobal = obtenerAreaDestinoPlanner();
+  const aplicarExistentes = Boolean(document.getElementById("plannerAplicarAreaExistentes")?.checked);
   let agregados = 0;
   let actualizados = 0;
 
   seleccionados.forEach(item => {
+    const areaItem = item.areaEtiqueta || areaDestinoGlobal;
     if (item.esActualizacion && item.existenteId) {
       const idx = proyectos.findIndex(p => p.id === item.existenteId);
       if (idx !== -1) {
@@ -418,6 +519,7 @@ function confirmarImportacionPlanner() {
         proyectos[idx] = {
           ...prev,
           proyecto: item.proyecto,
+          area: aplicarExistentes ? areaItem : (prev.area || areaItem),
           dependencias: item.dependencias || prev.dependencias,
           estado: estadoFinal,
           estadoManual: item.estado === "Entregado" ? false : Boolean(prev.estadoManual),
@@ -447,7 +549,7 @@ function confirmarImportacionPlanner() {
       proyecto: item.proyecto,
       expediente: "",
       tipo: "Desarrollo",
-      area: plannerPlanMeta.areaInferida || "Trabajo",
+      area: areaItem,
       fecha: item.fecha,
       fechaLimite: item.fechaLimite || "",
       estado: item.estado,
