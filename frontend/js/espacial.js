@@ -16,6 +16,7 @@ let spatialState = {
   selectedSecId: null,
   selectedPlatId: null,
   selectedProjKey: null,
+  level2Focus: "plataformas", // "plataformas" | "iniciativas"
   filterMode: "todas", // "todas" | "criticas" | "riesgo" | "dependencias"
   searchQuery: "",
   zoom: 0.78,
@@ -216,6 +217,16 @@ function espacialSeleccionarProyecto(idKey) {
   renderEspacial();
 }
 
+function espacialCambiarFocoNivel2(focusMode) {
+  spatialState.level2Focus = focusMode === "iniciativas" ? "iniciativas" : "plataformas";
+  spatialState.selectedPlatId = null;
+  spatialState.selectedProjKey = null;
+  spatialState.zoom = 0.78;
+  spatialState.panX = 0;
+  spatialState.panY = 0;
+  renderEspacial();
+}
+
 function espacialCambiarFiltro(mode) {
   spatialState.filterMode = mode;
   spatialState.selectedProjKey = null;
@@ -306,7 +317,87 @@ function renderEspacial() {
     spatialState.selectedPlatId = null;
   }
   let activePlat = activeSec ? (activeSec.plataformas.find(pl => pl.id === spatialState.selectedPlatId) || null) : null;
-  if (!activePlat) {
+  if (!activePlat && spatialState.level2Focus === "iniciativas") {
+    // NIVEL 2 MODO INICIATIVAS: Secretaría en el centro -> Todas sus Iniciativas/Requerimientos alrededor
+    const secSize = 78;
+    nodesHtml += crearEsferaHtml({
+      x: cx,
+      y: cy,
+      sizePx: secSize,
+      colorHex: activeSec.colorHex,
+      badgeTop: activeSec.sigla,
+      title: activeSec.nombre,
+      subtitle: `${activeSec.totalProyectos} iniciativas`,
+      onclickAttr: "espacialIrNivel1()",
+      active: !spatialState.selectedProjKey
+    });
+
+    const ordenados = Array.from(activeSec.proyectosSet.values()).sort((a, b) => {
+      const score = x => (esProyectoRiesgoEspacial(x.p) ? 4 : 0) + (esProyectoCriticoEspacial(x.p) ? 2 : 0);
+      return score(b) - score(a);
+    });
+
+    const maxSatelites = 28;
+    const visibles = ordenados.slice(0, maxSatelites);
+    const extraCount = ordenados.length - visibles.length;
+    const n = visibles.length + (extraCount > 0 ? 1 : 0);
+
+    const iTiers = n <= 6
+      ? [{ rx: 265, ry: 185 }]
+      : n <= 14
+        ? [{ rx: 225, ry: 160 }, { rx: 375, ry: 255 }]
+        : [{ rx: 195, ry: 140 }, { rx: 325, ry: 220 }, { rx: 460, ry: 295 }];
+
+    visibles.forEach(({ p, idKey }, idx) => {
+      const tier = iTiers[idx % iTiers.length];
+      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, n) + ((idx % 2) * 0.03);
+      const jx = cx + tier.rx * Math.cos(angle);
+      const jy = cy + tier.ry * Math.sin(angle);
+      const satSize = 32;
+
+      const prioHex = colorPrioridadEspacial(p.prioridad);
+      const isSelected = spatialState.selectedProjKey === idKey;
+      dibujarCurvaEspacial(svg, cx, cy, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.6, secSize / 2, satSize / 2);
+
+      const tituloCorto = (p.proyecto || "Sin nombre").length > 24
+        ? `${(p.proyecto || "").slice(0, 22)}…`
+        : (p.proyecto || "Sin nombre");
+      const platTag = (p.dependencias || "").split(",")[0].trim() || p.estado || "";
+
+      nodesHtml += crearEsferaHtml({
+        x: jx,
+        y: jy,
+        sizePx: satSize,
+        colorHex: activeSec.colorHex,
+        badgeTop: (p.codigo || "REQ").replace("REQ-", ""),
+        title: `${p.codigo || "REQ"} · ${tituloCorto}`,
+        subtitle: platTag,
+        borderHex: prioHex,
+        onclickAttr: `espacialSeleccionarProyecto('${escapeEspacial(idKey)}')`,
+        ondblclickAttr: `verProyecto('${escapeEspacial(idKey)}')`,
+        active: isSelected,
+        isSatellite: true
+      });
+    });
+
+    if (extraCount > 0) {
+      const angle = (-Math.PI / 2) + (visibles.length * 2 * Math.PI) / n;
+      const jx = cx + 460 * Math.cos(angle);
+      const jy = cy + 295 * Math.sin(angle);
+      dibujarCurvaEspacial(svg, cx, cy, jx, jy, "#94a3b8", true, 0.55, secSize / 2, 16);
+      nodesHtml += crearEsferaHtml({
+        x: jx,
+        y: jy,
+        sizePx: 32,
+        colorHex: "#64748b",
+        badgeTop: `+${extraCount}`,
+        title: `${extraCount} más en panel`,
+        subtitle: "Ver lista derecha ›",
+        onclickAttr: `document.getElementById('spatialInspectorList')?.focus()`,
+        isSatellite: true
+      });
+    }
+  } else if (!activePlat) {
     spatialState.selectedPlatId = null;
   }
 
@@ -314,9 +405,15 @@ function renderEspacial() {
   let stageTitle = "Constelación de Cartera Ministerial";
   let stageSubtitle = "Haz clic en una esfera de Secretaría para desplegar sus plataformas y proyectos.";
   if (activeSec && !activePlat) {
-    nivelLabel = `NIVEL 2 · ${activeSec.nombre.toUpperCase()} — PLATAFORMAS`;
-    stageTitle = `${activeSec.nombre} (${activeSec.totalProyectos} iniciativas)`;
-    stageSubtitle = "Haz clic en una Plataforma para ver sus proyectos y la relación con la Secretaría.";
+    if (spatialState.level2Focus === "iniciativas") {
+      nivelLabel = `NIVEL 2 · ${activeSec.nombre.toUpperCase()} — INICIATIVAS`;
+      stageTitle = `${activeSec.nombre} (${activeSec.totalProyectos} iniciativas)`;
+      stageSubtitle = "Vista directa por iniciativa. Haz clic en una esfera para ver sus acciones o cambia a Foco: Plataformas.";
+    } else {
+      nivelLabel = `NIVEL 2 · ${activeSec.nombre.toUpperCase()} — PLATAFORMAS`;
+      stageTitle = `${activeSec.nombre} (${activeSec.totalProyectos} iniciativas)`;
+      stageSubtitle = "Haz clic en una Plataforma para ver sus proyectos o alterna a Foco: Iniciativas.";
+    }
   } else if (activeSec && activePlat) {
     nivelLabel = `NIVEL 3 · ${activeSec.sigla} › ${activePlat.nombre.toUpperCase()}`;
     stageTitle = `${activeSec.nombre} › ${activePlat.nombre} (${activePlat.proyectos.length} ${activePlat.proyectos.length === 1 ? 'proyecto' : 'proyectos'})`;
@@ -409,9 +506,23 @@ function renderEspacial() {
               <h2 class="spatial-stage-title">${escapeEspacial(stageTitle)}</h2>
               <p class="spatial-stage-subtitle">${escapeEspacial(stageSubtitle)}</p>
             </div>
-            <div class="spatial-stage-hint">
-              <span class="material-symbols-outlined">touch_app</span>
-              <span>Click para drill-down · Rueda para Zoom</span>
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; pointer-events:auto;">
+              ${activeSec ? `
+                <div class="spatial-focus-toggle" role="group" aria-label="Foco de Nivel 2">
+                  <button type="button" class="spatial-focus-btn ${spatialState.level2Focus === 'plataformas' && !activePlat ? 'active' : ''}" onclick="espacialCambiarFocoNivel2('plataformas')" title="Agrupar por Plataformas">
+                    <span class="material-symbols-outlined">dns</span>
+                    <span>Plataformas</span>
+                  </button>
+                  <button type="button" class="spatial-focus-btn ${spatialState.level2Focus === 'iniciativas' && !activePlat ? 'active' : ''}" onclick="espacialCambiarFocoNivel2('iniciativas')" title="Ver todas las Iniciativas directamente">
+                    <span class="material-symbols-outlined">assignment</span>
+                    <span>Iniciativas</span>
+                  </button>
+                </div>
+              ` : ''}
+              <div class="spatial-stage-hint">
+                <span class="material-symbols-outlined">touch_app</span>
+                <span>Click para drill-down · Rueda para Zoom</span>
+              </div>
             </div>
           </div>
 
@@ -627,7 +738,87 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
   const plats = activeSec.plataformas;
   const platCoords = new Map();
 
-  if (!activePlat) {
+  if (!activePlat && spatialState.level2Focus === "iniciativas") {
+    // NIVEL 2 MODO INICIATIVAS: Secretaría en el centro -> Todas sus Iniciativas/Requerimientos alrededor
+    const secSize = 78;
+    nodesHtml += crearEsferaHtml({
+      x: cx,
+      y: cy,
+      sizePx: secSize,
+      colorHex: activeSec.colorHex,
+      badgeTop: activeSec.sigla,
+      title: activeSec.nombre,
+      subtitle: `${activeSec.totalProyectos} iniciativas`,
+      onclickAttr: "espacialIrNivel1()",
+      active: !spatialState.selectedProjKey
+    });
+
+    const ordenados = Array.from(activeSec.proyectosSet.values()).sort((a, b) => {
+      const score = x => (esProyectoRiesgoEspacial(x.p) ? 4 : 0) + (esProyectoCriticoEspacial(x.p) ? 2 : 0);
+      return score(b) - score(a);
+    });
+
+    const maxSatelites = 28;
+    const visibles = ordenados.slice(0, maxSatelites);
+    const extraCount = ordenados.length - visibles.length;
+    const n = visibles.length + (extraCount > 0 ? 1 : 0);
+
+    const iTiers = n <= 6
+      ? [{ rx: 265, ry: 185 }]
+      : n <= 14
+        ? [{ rx: 225, ry: 160 }, { rx: 375, ry: 255 }]
+        : [{ rx: 195, ry: 140 }, { rx: 325, ry: 220 }, { rx: 460, ry: 295 }];
+
+    visibles.forEach(({ p, idKey }, idx) => {
+      const tier = iTiers[idx % iTiers.length];
+      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, n) + ((idx % 2) * 0.03);
+      const jx = cx + tier.rx * Math.cos(angle);
+      const jy = cy + tier.ry * Math.sin(angle);
+      const satSize = 32;
+
+      const prioHex = colorPrioridadEspacial(p.prioridad);
+      const isSelected = spatialState.selectedProjKey === idKey;
+      dibujarCurvaEspacial(svg, cx, cy, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.6, secSize / 2, satSize / 2);
+
+      const tituloCorto = (p.proyecto || "Sin nombre").length > 24
+        ? `${(p.proyecto || "").slice(0, 22)}…`
+        : (p.proyecto || "Sin nombre");
+      const platTag = (p.dependencias || "").split(",")[0].trim() || p.estado || "";
+
+      nodesHtml += crearEsferaHtml({
+        x: jx,
+        y: jy,
+        sizePx: satSize,
+        colorHex: activeSec.colorHex,
+        badgeTop: (p.codigo || "REQ").replace("REQ-", ""),
+        title: `${p.codigo || "REQ"} · ${tituloCorto}`,
+        subtitle: platTag,
+        borderHex: prioHex,
+        onclickAttr: `espacialSeleccionarProyecto('${escapeEspacial(idKey)}')`,
+        ondblclickAttr: `verProyecto('${escapeEspacial(idKey)}')`,
+        active: isSelected,
+        isSatellite: true
+      });
+    });
+
+    if (extraCount > 0) {
+      const angle = (-Math.PI / 2) + (visibles.length * 2 * Math.PI) / n;
+      const jx = cx + 460 * Math.cos(angle);
+      const jy = cy + 295 * Math.sin(angle);
+      dibujarCurvaEspacial(svg, cx, cy, jx, jy, "#94a3b8", true, 0.55, secSize / 2, 16);
+      nodesHtml += crearEsferaHtml({
+        x: jx,
+        y: jy,
+        sizePx: 32,
+        colorHex: "#64748b",
+        badgeTop: `+${extraCount}`,
+        title: `${extraCount} más en panel`,
+        subtitle: "Ver lista derecha ›",
+        onclickAttr: `document.getElementById('spatialInspectorList')?.focus()`,
+        isSatellite: true
+      });
+    }
+  } else if (!activePlat) {
     const secSize = 78;
     nodesHtml += crearEsferaHtml({
       x: cx,
@@ -871,6 +1062,28 @@ function renderInspectorEspacial(arbol, activeSec, activePlat) {
     }
   }
 
+  // Helper compartido para listar proyectos en el Inspector lateral
+  const renderTarjetasProyectos = (lista) => lista.map(({ p, idKey }) => {
+    const prioHex = colorPrioridadEspacial(p.prioridad);
+    return `
+      <div class="spatial-list-card" style="border-left: 3px solid ${prioHex};">
+        <div class="spatial-list-card-top" onclick="espacialSeleccionarProyecto('${escapeEspacial(idKey)}')">
+          <span class="badge-mono-code" style="font-size:10px;">${escapeEspacial(p.codigo || "REQ")}</span>
+          <span class="text-muted" style="font-size:11px;">${escapeEspacial(p.estado || "")}</span>
+        </div>
+        <div class="spatial-list-card-title" onclick="espacialSeleccionarProyecto('${escapeEspacial(idKey)}')">${escapeEspacial(p.proyecto)}</div>
+        <div class="spatial-list-card-actions">
+          <button type="button" title="Vista completa" onclick="verProyecto('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">visibility</span></button>
+          <button type="button" title="Kanban / Hitos" onclick="abrirModalTarjetaKanban('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">view_kanban</span></button>
+          ${puedeEditar ? `
+            <button type="button" title="Editar" onclick="editarProyecto('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">edit</span></button>
+            <button type="button" class="is-danger" title="Eliminar" onclick="eliminarProyecto('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">delete</span></button>
+          ` : ""}
+        </div>
+      </div>
+    `;
+  }).join("");
+
   // NIVEL 2b: Lista completa de proyectos de la Plataforma seleccionada
   if (activeSec && activePlat) {
     panel.innerHTML = `
@@ -886,26 +1099,34 @@ function renderInspectorEspacial(arbol, activeSec, activePlat) {
       </div>
 
       <div id="spatialInspectorList" tabindex="-1" class="spatial-inspector-list">
-        ${activePlat.proyectos.map(({ p, idKey }) => {
-          const prioHex = colorPrioridadEspacial(p.prioridad);
-          return `
-            <div class="spatial-list-card" style="border-left: 3px solid ${prioHex};">
-              <div class="spatial-list-card-top" onclick="espacialSeleccionarProyecto('${escapeEspacial(idKey)}')">
-                <span class="badge-mono-code" style="font-size:10px;">${escapeEspacial(p.codigo || "REQ")}</span>
-                <span class="text-muted" style="font-size:11px;">${escapeEspacial(p.estado || "")}</span>
-              </div>
-              <div class="spatial-list-card-title" onclick="espacialSeleccionarProyecto('${escapeEspacial(idKey)}')">${escapeEspacial(p.proyecto)}</div>
-              <div class="spatial-list-card-actions">
-                <button type="button" title="Vista completa" onclick="verProyecto('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">visibility</span></button>
-                <button type="button" title="Kanban / Hitos" onclick="abrirModalTarjetaKanban('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">view_kanban</span></button>
-                ${puedeEditar ? `
-                  <button type="button" title="Editar" onclick="editarProyecto('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">edit</span></button>
-                  <button type="button" class="is-danger" title="Eliminar" onclick="eliminarProyecto('${escapeEspacial(idKey)}')"><span class="material-symbols-outlined">delete</span></button>
-                ` : ""}
-              </div>
-            </div>
-          `;
-        }).join("")}
+        ${renderTarjetasProyectos(activePlat.proyectos)}
+      </div>
+    `;
+    return;
+  }
+
+  // NIVEL 2 (Foco Iniciativas): Lista completa de todas las iniciativas de la Secretaría
+  if (activeSec && spatialState.level2Focus === "iniciativas") {
+    const projsLista = Array.from(activeSec.proyectosSet.values());
+    panel.innerHTML = `
+      <div class="spatial-inspector-head">
+        <div>
+          <span class="spatial-inspector-eyebrow">FOCO POR INICIATIVAS</span>
+          <h3>${escapeEspacial(activeSec.nombre)} (${projsLista.length})</h3>
+          <small class="text-muted">${activeSec.plataformas.length} plataformas • ${activeSec.criticos} críticos</small>
+        </div>
+        <button type="button" class="btn-icon" onclick="espacialIrNivel1()" title="Volver a Secretarías">
+          <span class="material-symbols-outlined">arrow_back</span>
+        </button>
+      </div>
+
+      <div id="spatialInspectorList" tabindex="-1" class="spatial-inspector-list">
+        ${renderTarjetasProyectos(projsLista)}
+      </div>
+
+      <div class="spatial-summary-kpis">
+        <div><span>Iniciativas</span><strong>${projsLista.length}</strong></div>
+        <div><span>Críticos / Riesgo</span><strong>${activeSec.criticos} / ${activeSec.riesgos}</strong></div>
       </div>
     `;
     return;
