@@ -536,7 +536,7 @@
       if (!document.hidden) verificarExpiracion();
     });
 
-    setInterval(verificarExpiracion, 30000);
+    setInterval(verificarExpiracion, 120000);
   }
 
   // Inicialización de la sesión al cargar
