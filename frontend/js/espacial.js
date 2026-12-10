@@ -55,7 +55,7 @@ function esProyectoCriticoEspacial(p) {
 function esProyectoRiesgoEspacial(p) {
   const est = (p.estado || "").toLowerCase();
   const hasRiskText = Boolean(p.riesgos && p.riesgos.trim() && p.riesgos.trim().toLowerCase() !== "ninguno.");
-  const vencido = Boolean(p.fechaLimite && new Date(p.fechaLimite) < new Date() && !est.includes("producción") && !est.includes("finaliz"));
+  const vencido = Boolean(p.fechaLimite && new Date(p.fechaLimite) < new Date() && !est.includes("producción") && !est.includes("produccion") && !est.includes("finaliz") && !est.includes("entregado"));
   return est.includes("riesgo") || est.includes("bloque") || vencido || (hasRiskText && esProyectoCriticoEspacial(p));
 }
 

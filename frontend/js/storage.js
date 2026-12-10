@@ -442,33 +442,60 @@ const MAPEO_ESTADOS_LEGACY = {
   "en analisis funcional": "En Relevamiento y Análisis",
   "en definición funcional": "En Relevamiento y Análisis",
   "en definicion funcional": "En Relevamiento y Análisis",
-  "pendiente de estimación": "En Relevamiento y Análisis",
-  "pendiente de estimacion": "En Relevamiento y Análisis",
-  "en análisis técnico": "En Relevamiento y Análisis",
-  "en analisis tecnico": "En Relevamiento y Análisis",
-  "pendiente de infraestructura": "En Relevamiento y Análisis",
+  "pendiente de estimación": "Relevamiento",
+  "pendiente de estimacion": "Relevamiento",
+  "en análisis técnico": "Relevamiento",
+  "en analisis tecnico": "Relevamiento",
+  "pendiente de infraestructura": "Relevamiento",
+  "en relevamiento y análisis": "Relevamiento",
+  "en relevamiento y analisis": "Relevamiento",
+  "relevamiento": "Relevamiento",
   "en desarrollo": "En Desarrollo",
   "en implementación": "En Desarrollo",
   "en implementacion": "En Desarrollo",
-  "en validación funcional": "En Testing / Validación",
-  "en validacion funcional": "En Testing / Validación",
-  "listo para producción": "Listo para Producción",
-  "listo para produccion": "Listo para Producción",
-  "pendiente de implementación": "Listo para Producción",
-  "pendiente de implementacion": "Listo para Producción",
-  "en evaluación contractual": "En Proceso de Contratación / Licitación",
-  "en evaluacion contractual": "En Proceso de Contratación / Licitación",
-  "en proceso de contratación": "En Proceso de Contratación / Licitación",
-  "en proceso de contratacion": "En Proceso de Contratación / Licitación",
-  "licitación en curso": "En Proceso de Contratación / Licitación",
-  "licitacion en curso": "En Proceso de Contratación / Licitación",
-  "backlog pendiente de priorización": "Backlog / Pendiente de Priorización",
-  "backlog pendiente de priorizacion": "Backlog / Pendiente de Priorización",
-  "respuesta formal enviada": "Finalizado / Entregado"
+  "en validación funcional": "En Testing",
+  "en validacion funcional": "En Testing",
+  "en testing / validación": "En Testing",
+  "en testing / validacion": "En Testing",
+  "en testing": "En Testing",
+  "homologación": "Homologación",
+  "homologacion": "Homologación",
+  "pre-producción": "Homologación",
+  "pre-produccion": "Homologación",
+  "en testing / pre-producción": "Homologación",
+  "en testing / pre-produccion": "Homologación",
+  "listo para producción": "Listo p/ Prod.",
+  "listo para produccion": "Listo p/ Prod.",
+  "listo p/ prod.": "Listo p/ Prod.",
+  "listo p/ prod": "Listo p/ Prod.",
+  "pendiente de implementación": "Listo p/ Prod.",
+  "pendiente de implementacion": "Listo p/ Prod.",
+  "en evaluación contractual": "En Licitación",
+  "en evaluacion contractual": "En Licitación",
+  "en proceso de contratación": "En Licitación",
+  "en proceso de contratacion": "En Licitación",
+  "en proceso de contratación / licitación": "En Licitación",
+  "en proceso de contratacion / licitacion": "En Licitación",
+  "licitación en curso": "En Licitación",
+  "licitacion en curso": "En Licitación",
+  "en licitación": "En Licitación",
+  "en licitacion": "En Licitación",
+  "backlog / pendiente de priorización": "Backlog",
+  "backlog / pendiente de priorizacion": "Backlog",
+  "backlog pendiente de priorización": "Backlog",
+  "backlog pendiente de priorizacion": "Backlog",
+  "backlog": "Backlog",
+  "finalizado / entregado": "Entregado",
+  "entregado": "Entregado",
+  "respuesta formal enviada": "Entregado",
+  "en producción": "En Producción",
+  "en produccion": "En Producción",
+  "en producción / finalizado": "En Producción",
+  "en produccion / finalizado": "En Producción"
 };
 
 function normalizarEstado(estado) {
-  if (!estado) return "En Relevamiento y Análisis";
+  if (!estado) return "Relevamiento";
   const clave = estado.toLowerCase().trim();
   return MAPEO_ESTADOS_LEGACY[clave] || estado;
 }
@@ -542,7 +569,7 @@ function asegurarCodigos() {
     if (p.estado) {
       p.estado = normalizarEstado(p.estado);
     } else {
-      p.estado = "En Relevamiento y Análisis";
+      p.estado = "Relevamiento";
     }
   });
 }
@@ -583,13 +610,37 @@ function generarId() {
 function obtenerClaseEstado(estado) {
   const e = (estado || "").toLowerCase();
   if (e.includes("backlog")) return "badge-estado-backlog";
-  if (e.includes("relevamiento") || e.includes("análisis") || e.includes("analisis")) return "badge-estado-analisis";
+  if (e.includes("relevamiento") || e.includes("análisis") || e.includes("analisis")) return "badge-estado-relevamiento";
+  if (e.includes("licitación") || e.includes("licitacion") || e.includes("contratación") || e.includes("contratacion")) return "badge-estado-licitacion";
   if (e.includes("desarrollo")) return "badge-estado-desarrollo";
   if (e.includes("testing") || e.includes("validación") || e.includes("validacion")) return "badge-estado-testing";
-  if (e.includes("listo para producción") || e.includes("listo para produccion")) return "badge-estado-produccion";
-  if (e.includes("contratación") || e.includes("contratacion") || e.includes("licitación") || e.includes("licitacion")) return "badge-estado-contratacion";
-  if (e.includes("finalizado") || e.includes("entregado") || e.includes("respuesta formal")) return "badge-estado-finalizado";
+  if (e.includes("homologación") || e.includes("homologacion") || e.includes("pre-producción") || e.includes("pre-produccion")) return "badge-estado-homologacion";
+  if (e.includes("listo p/ prod") || e.includes("listo para producción") || e.includes("listo para produccion")) return "badge-estado-listo-prod";
+  if (e.includes("entregado") || e.includes("finalizado") || e.includes("respuesta formal")) return "badge-estado-entregado";
+  if (e.includes("en producción") || e.includes("en produccion")) return "badge-estado-en-produccion";
   return "";
+}
+
+function obtenerIconoEstado(estado) {
+  const e = (estado || "").toLowerCase();
+  if (e.includes("backlog")) return "inbox";
+  if (e.includes("relevamiento") || e.includes("análisis") || e.includes("analisis")) return "search";
+  if (e.includes("licitación") || e.includes("licitacion") || e.includes("contratación") || e.includes("contratacion")) return "gavel";
+  if (e.includes("desarrollo")) return "code";
+  if (e.includes("testing") || e.includes("validación") || e.includes("validacion")) return "science";
+  if (e.includes("homologación") || e.includes("homologacion") || e.includes("pre-producción") || e.includes("pre-produccion")) return "deployed_code";
+  if (e.includes("listo p/ prod") || e.includes("listo para producción") || e.includes("listo para produccion")) return "rocket_launch";
+  if (e.includes("entregado") || e.includes("finalizado") || e.includes("respuesta formal")) return "inventory_2";
+  if (e.includes("en producción") || e.includes("en produccion")) return "check_circle";
+  return "circle";
+}
+
+function renderBadgeEstado(estado) {
+  const label = estado || "-";
+  const cls = obtenerClaseEstado(label);
+  const icon = obtenerIconoEstado(label);
+  const safeLabel = String(label).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return `<span class="badge badge-estado ${cls}"><span class="material-symbols-outlined badge-estado-icon">${icon}</span><span>${safeLabel}</span></span>`;
 }
 
 const AREA_TONES_PALETTE = [

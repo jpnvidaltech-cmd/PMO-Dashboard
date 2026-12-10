@@ -220,7 +220,7 @@ function renderFilasTabla(proyectosFiltrados) {
           </div>
         </td>
         <td><span class="badge badge-tipo">${p.tipo || 'General'}</span></td>
-        <td><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></td>
+        <td>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${p.estado || '-'}</span>`}</td>
         <td>
           <span class="pmo-priority-wrap">
             <span class="pmo-priority-dot ${dotClass}"></span>
@@ -258,13 +258,15 @@ function renderFilasTabla(proyectosFiltrados) {
 
 // Paginación y Filtrado - Helpers
 const ESTADOS_CANONICOS = [
-  "Backlog / Pendiente de Priorización",
-  "En Relevamiento y Análisis",
+  "Backlog",
+  "Relevamiento",
+  "En Licitación",
   "En Desarrollo",
-  "En Testing / Validación",
-  "Listo para Producción",
-  "En Proceso de Contratación / Licitación",
-  "Finalizado / Entregado"
+  "En Testing",
+  "Homologación",
+  "Listo p/ Prod.",
+  "Entregado",
+  "En Producción"
 ];
 
 function obtenerListaTodosLosEstados() {
@@ -1198,7 +1200,7 @@ function abrirModalProyecto(proyectoId = null, soloLectura = false) {
       document.getElementById("form_fecha").value = p.fecha || "";
       if (document.getElementById("form_fechaLimite")) document.getElementById("form_fechaLimite").value = p.fechaLimite || "";
       if (document.getElementById("form_expediente")) document.getElementById("form_expediente").value = p.expediente || "";
-      document.getElementById("form_estado").value = p.estado || "En Relevamiento y Análisis";
+      document.getElementById("form_estado").value = (typeof normalizarEstado === "function" ? normalizarEstado(p.estado) : p.estado) || "Relevamiento";
       document.getElementById("form_prioridad").value = p.prioridad || "Media";
       document.getElementById("form_complejidad").value = p.complejidad || "Media";
       sincronizarDirectorPillUI(Boolean(p.destacadoDirector), soloLectura);
@@ -1287,6 +1289,9 @@ function guardarProyectoDesdeModal(e) {
     const index = proyectos.findIndex(p => p.id === idExistente || p.proyecto === idExistente);
     if (index !== -1) {
       datos.codigo = proyectos[index].codigo || (typeof obtenerCodigoId === 'function' ? obtenerCodigoId(proyectos[index], index) : 'REQ');
+      if (proyectos[index].estado !== datos.estado) {
+        datos.estadoManual = true;
+      }
       proyectos[index] = { ...proyectos[index], ...datos };
       mostrarToast(`Iniciativa [${datos.codigo}] actualizada con éxito.`, "success");
     }

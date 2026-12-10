@@ -144,7 +144,7 @@ function renderDashboard() {
                 <td>
                   ${p.fechaLimite ? `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:bold;">⏰ ${p.fechaLimite}</span>` : (p.fecha || '-')}
                 </td>
-                <td><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></td>
+                <td>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${p.estado || '-'}</span>`}</td>
                 <td><span class="badge badge-comp-${compClass}">${p.complejidad || '-'}</span></td>
                 <td><small>${p.responsable || '-'}</small></td>
                 <td><small style="color:#2563eb; font-weight:600;">🎯 ${p.proximoHito || '-'}</small></td>

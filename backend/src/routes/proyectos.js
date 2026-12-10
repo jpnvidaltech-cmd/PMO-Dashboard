@@ -16,7 +16,8 @@ function formatearProyectoRow(row) {
     area: row.area || 'Trabajo',
     fecha: row.fecha ? row.fecha.toISOString().split('T')[0] : '',
     fechaLimite: row.fecha_limite ? row.fecha_limite.toISOString().split('T')[0] : '',
-    estado: row.estado || 'En Relevamiento y Análisis',
+    estado: row.estado || 'Relevamiento',
+    estadoManual: Boolean(row.estado_manual),
     prioridad: row.prioridad || 'Media',
     complejidad: row.complejidad || 'Media',
     solicitante: row.solicitante || '',
@@ -131,11 +132,11 @@ router.post('/', requireAuth, requireRole(['admin', 'pmo']), async (req, res) =>
     const query = `
       INSERT INTO proyectos (
         id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
-        estado, prioridad, complejidad, solicitante, responsable, dependencias,
+        estado, estado_manual, prioridad, complejidad, solicitante, responsable, dependencias,
         proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets,
         origen, planner_id, creado_por, actualizado_por
       ) VALUES (
-        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $24
+        $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $25
       ) RETURNING *
     `;
 
@@ -158,7 +159,8 @@ router.post('/', requireAuth, requireRole(['admin', 'pmo']), async (req, res) =>
       p.area || 'Trabajo',
       p.fecha || null,
       p.fechaLimite || null,
-      p.estado || 'En Relevamiento y Análisis',
+      p.estado || 'Relevamiento',
+      Boolean(p.estadoManual),
       p.prioridad || 'Media',
       p.complejidad || 'Media',
       p.solicitante ? p.solicitante.trim() : null,
@@ -235,9 +237,10 @@ router.put('/:id', requireAuth, requireRole(['admin', 'pmo']), async (req, res) 
         tickets = COALESCE($20, tickets),
         origen = COALESCE($21, origen),
         planner_id = COALESCE($22, planner_id),
-        actualizado_por = $23,
+        estado_manual = COALESCE($23, estado_manual),
+        actualizado_por = $24,
         updated_at = NOW()
-      WHERE id = $24
+      WHERE id = $25
       RETURNING *
     `;
 
@@ -267,6 +270,7 @@ router.put('/:id', requireAuth, requireRole(['admin', 'pmo']), async (req, res) 
       ticketsJson,
       p.origen || null,
       p.plannerId !== undefined ? (p.plannerId ? String(p.plannerId).trim() : null) : null,
+      p.estadoManual !== undefined ? Boolean(p.estadoManual) : null,
       req.user.id,
       id,
     ];
@@ -447,11 +451,11 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
       await db.query(`
         INSERT INTO proyectos (
           id, codigo, proyecto, expediente, tipo, area, fecha, fecha_limite,
-          estado, prioridad, complejidad, solicitante, responsable, dependencias,
+          estado, estado_manual, prioridad, complejidad, solicitante, responsable, dependencias,
           proveedor_externo, riesgos, proximo_hito, proximo_paso, descripcion, hitos, tickets, gantt,
           origen, planner_id, creado_por, actualizado_por
         ) VALUES (
-          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $25
+          $1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21, $22, $23, $24, $25, $26, $26
         ) ON CONFLICT (id) DO UPDATE SET
           proyecto = EXCLUDED.proyecto,
           expediente = EXCLUDED.expediente,
@@ -460,6 +464,7 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
           fecha = EXCLUDED.fecha,
           fecha_limite = EXCLUDED.fecha_limite,
           estado = EXCLUDED.estado,
+          estado_manual = EXCLUDED.estado_manual,
           prioridad = EXCLUDED.prioridad,
           complejidad = EXCLUDED.complejidad,
           solicitante = EXCLUDED.solicitante,
@@ -486,7 +491,8 @@ router.post('/batch-import', requireAuth, requireRole(['admin', 'pmo']), async (
         p.area || 'Trabajo',
         p.fecha || null,
         p.fechaLimite || null,
-        p.estado || 'En Relevamiento y Análisis',
+        p.estado || 'Relevamiento',
+        Boolean(p.estadoManual),
         p.prioridad || 'Media',
         p.complejidad || 'Media',
         p.solicitante || null,

@@ -551,13 +551,15 @@ body {
   flex-shrink: 0;
 }
 
-.ms-badge-dot.badge-estado-backlog { background: #94a3b8; }
-.ms-badge-dot.badge-estado-analisis { background: #0284c7; }
-.ms-badge-dot.badge-estado-desarrollo { background: #2563eb; }
-.ms-badge-dot.badge-estado-testing { background: #d97706; }
-.ms-badge-dot.badge-estado-produccion { background: #7c3aed; }
-.ms-badge-dot.badge-estado-contratacion { background: #0d9488; }
-.ms-badge-dot.badge-estado-finalizado { background: #059669; }
+.ms-badge-dot.badge-estado-backlog { background: #64748b; }
+.ms-badge-dot.badge-estado-relevamiento { background: #2563eb; }
+.ms-badge-dot.badge-estado-licitacion { background: #d97706; }
+.ms-badge-dot.badge-estado-desarrollo { background: #3b82f6; }
+.ms-badge-dot.badge-estado-testing { background: #f59e0b; }
+.ms-badge-dot.badge-estado-homologacion { background: #8b5cf6; }
+.ms-badge-dot.badge-estado-listo-prod { background: #7c3aed; }
+.ms-badge-dot.badge-estado-entregado { background: #22c55e; }
+.ms-badge-dot.badge-estado-en-produccion { background: #16a34a; }
 
 .multiselect-item-label {
   flex: 1;
@@ -1046,24 +1048,34 @@ body {
 .badge-estado {
   background: #eff6ff;
   color: #1e40af;
-  white-space: normal;
-  display: inline-block;
-  max-width: 130px;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   line-height: 1.25;
-  padding: 3px 6px;
-  text-align: center;
-  border-radius: 6px;
-  font-weight: 600;
-  font-size: 11px;
+  padding: 4px 10px;
+  border-radius: 9999px;
+  font-weight: 500;
+  font-size: 12px;
+  letter-spacing: 0.1px;
+  border: 1px solid transparent;
 }
 
-.badge-estado-backlog { background: #f1f5f9; color: #475569; border: 1px solid #cbd5e1; }
-.badge-estado-analisis { background: #e0f2fe; color: #0369a1; border: 1px solid #bae6fd; }
-.badge-estado-desarrollo { background: #dbeafe; color: #1d4ed8; border: 1px solid #bfdbfe; }
-.badge-estado-testing { background: #fef3c7; color: #b45309; border: 1px solid #fde68a; }
-.badge-estado-produccion { background: #ede9fe; color: #6d28d9; border: 1px solid #ddd6fe; }
-.badge-estado-contratacion { background: #ccfbf1; color: #0f766e; border: 1px solid #99f6e4; }
-.badge-estado-finalizado { background: #d1fae5; color: #047857; border: 1px solid #a7f3d0; }
+.badge-estado .badge-estado-icon {
+  font-size: 15px;
+  line-height: 1;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+}
+
+.badge-estado-backlog { background: #e2e8f0; color: #475569; border-color: rgba(148, 163, 184, 0.45); }
+.badge-estado-relevamiento { background: rgba(219, 234, 254, 0.65); color: #1e40af; border-color: rgba(37, 99, 235, 0.25); }
+.badge-estado-licitacion { background: rgba(252, 211, 77, 0.25); color: #0f172a; border-color: #fcd34d; }
+.badge-estado-desarrollo { background: rgba(147, 197, 253, 0.25); color: #1e40af; border-color: rgba(59, 130, 246, 0.35); }
+.badge-estado-testing { background: rgba(252, 211, 77, 0.38); color: #0f172a; border-color: #fcd34d; }
+.badge-estado-homologacion { background: rgba(196, 181, 253, 0.25); color: #0f172a; border-color: #c4b5fd; }
+.badge-estado-listo-prod { background: rgba(196, 181, 253, 0.38); color: #0f172a; border-color: #c4b5fd; }
+.badge-estado-entregado { background: rgba(134, 239, 172, 0.25); color: #0f172a; border-color: #86efac; }
+.badge-estado-en-produccion { background: rgba(134, 239, 172, 0.42); color: #0f172a; border-color: #86efac; }
 
 .badge-alta {
   background: #fef2f2;
@@ -2004,8 +2016,56 @@ body.role-lector input[type="checkbox"] {
 
 [data-theme="dark"] .badge-estado-backlog {
   background: #1e293b;
-  color: #cbd5e1;
-  border-color: #334155;
+  color: #94a3b8;
+  border-color: #475569;
+}
+
+[data-theme="dark"] .badge-estado-relevamiento {
+  background: rgba(147, 197, 253, 0.15);
+  color: #93c5fd;
+  border-color: rgba(147, 197, 253, 0.35);
+}
+
+[data-theme="dark"] .badge-estado-licitacion {
+  background: rgba(252, 211, 77, 0.10);
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.30);
+}
+
+[data-theme="dark"] .badge-estado-desarrollo {
+  background: rgba(59, 130, 246, 0.20);
+  color: #93c5fd;
+  border-color: rgba(59, 130, 246, 0.45);
+}
+
+[data-theme="dark"] .badge-estado-testing {
+  background: rgba(252, 211, 77, 0.15);
+  color: #fcd34d;
+  border-color: rgba(252, 211, 77, 0.40);
+}
+
+[data-theme="dark"] .badge-estado-homologacion {
+  background: rgba(196, 181, 253, 0.15);
+  color: #c4b5fd;
+  border-color: rgba(196, 181, 253, 0.35);
+}
+
+[data-theme="dark"] .badge-estado-listo-prod {
+  background: rgba(196, 181, 253, 0.20);
+  color: #c4b5fd;
+  border-color: rgba(196, 181, 253, 0.45);
+}
+
+[data-theme="dark"] .badge-estado-entregado {
+  background: rgba(134, 239, 172, 0.15);
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.35);
+}
+
+[data-theme="dark"] .badge-estado-en-produccion {
+  background: rgba(134, 239, 172, 0.20);
+  color: #86efac;
+  border-color: rgba(134, 239, 172, 0.45);
 }
 
 [data-theme="dark"] .progress-bar-bg {

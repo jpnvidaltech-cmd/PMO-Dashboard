@@ -58,7 +58,7 @@ function procesarImportacionCopilot() {
         fecha: item.fecha || new Date().toISOString().split("T")[0],
         fechaLimite: item.fechaLimite || (indiceExistente !== -1 ? proyectos[indiceExistente].fechaLimite : ""),
         expediente: item.expediente || (indiceExistente !== -1 ? proyectos[indiceExistente].expediente : ""),
-        estado: typeof normalizarEstado === "function" ? normalizarEstado(item.estado) : (item.estado || "En Relevamiento y Análisis"),
+        estado: typeof normalizarEstado === "function" ? normalizarEstado(item.estado) : (item.estado || "Relevamiento"),
         prioridad: item.prioridad || "Media",
         complejidad: item.complejidad || "Media",
         solicitante: item.solicitante || (indiceExistente !== -1 ? proyectos[indiceExistente].solicitante : ""),

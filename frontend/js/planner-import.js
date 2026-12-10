@@ -34,11 +34,15 @@ function mapearEstadoPlanner(estadoPlanner, etiquetas = "") {
   const e = normalizarCabeceraPlanner(estadoPlanner);
   const etq = normalizarCabeceraPlanner(etiquetas);
 
-  if (e.includes("complet")) return "En Producción / Finalizado";
-  if (e.includes("no iniciado") || e.includes("not started")) return "En Relevamiento y Análisis";
-  if (etq.includes("pase a produccion") || etq.includes("producción")) return "En Testing / Pre-Producción";
+  if (e.includes("complet")) return "Entregado";
+  if (etq.includes("homolog") || etq.includes("seguridad") || etq.includes("pre-prod")) return "Homologación";
+  if (etq.includes("pase a produccion") || etq.includes("produccion")) return "Listo p/ Prod.";
+  if (etq.includes("testing") || etq.includes("qa") || etq.includes("prueba")) return "En Testing";
+  if (etq.includes("licitacion") || etq.includes("contratacion")) return "En Licitación";
+  if (etq.includes("backlog")) return "Backlog";
+  if (e.includes("no iniciado") || e.includes("not started")) return "Relevamiento";
   if (e.includes("curso") || e.includes("progress")) return "En Desarrollo";
-  return "En Relevamiento y Análisis";
+  return "Relevamiento";
 }
 
 function mapearPrioridadPlanner(priority, etiquetas = "") {
@@ -406,11 +410,17 @@ function confirmarImportacionPlanner() {
           return { ...chk, done: chk.done || Boolean(prevChk && prevChk.done) };
         });
 
+        const prevEstadoNorm = typeof normalizarEstado === "function" ? normalizarEstado(prev.estado) : prev.estado;
+        const estadoFinal = item.estado === "Entregado"
+          ? "Entregado"
+          : (prev.estadoManual && prevEstadoNorm ? prevEstadoNorm : item.estado);
+
         proyectos[idx] = {
           ...prev,
           proyecto: item.proyecto,
           dependencias: item.dependencias || prev.dependencias,
-          estado: item.estado,
+          estado: estadoFinal,
+          estadoManual: item.estado === "Entregado" ? false : Boolean(prev.estadoManual),
           prioridad: item.prioridad,
           responsable: item.responsable || prev.responsable,
           solicitante: item.solicitante || prev.solicitante,

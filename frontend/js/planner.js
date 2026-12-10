@@ -208,7 +208,7 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
       <div class="planner-footer">
         <div style="display: flex; justify-content: space-between; align-items: center;">
           <small class="text-muted"><strong>Responsable:</strong> ${p.responsable || 'No asignado'}</small>
-          <small><span class="badge badge-estado ${typeof obtenerClaseEstado === 'function' ? obtenerClaseEstado(p.estado) : ''}">${p.estado || '-'}</span></small>
+          <small>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${p.estado || '-'}</span>`}</small>
         </div>
         ${p.proveedorExterno ? `<small class="text-muted" style="display:block; margin-top:2px;">🏢 <strong>Proveedor Externo:</strong> ${p.proveedorExterno}</small>` : ''}
         ${p.proximoHito ? `<div class="next-step-box" style="border-left-color: #10b981;"><strong>Próximo Hito:</strong> ${p.proximoHito}</div>` : ''}
