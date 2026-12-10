@@ -176,7 +176,8 @@ function escapeEspacial(val) {
     .replace(/&/g, "&amp;")
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
 }
 
 function espacialIrNivel1() {
@@ -317,87 +318,7 @@ function renderEspacial() {
     spatialState.selectedPlatId = null;
   }
   let activePlat = activeSec ? (activeSec.plataformas.find(pl => pl.id === spatialState.selectedPlatId) || null) : null;
-  if (!activePlat && spatialState.level2Focus === "iniciativas") {
-    // NIVEL 2 MODO INICIATIVAS: Secretaría en el centro -> Todas sus Iniciativas/Requerimientos alrededor
-    const secSize = 78;
-    nodesHtml += crearEsferaHtml({
-      x: cx,
-      y: cy,
-      sizePx: secSize,
-      colorHex: activeSec.colorHex,
-      badgeTop: activeSec.sigla,
-      title: activeSec.nombre,
-      subtitle: `${activeSec.totalProyectos} iniciativas`,
-      onclickAttr: "espacialIrNivel1()",
-      active: !spatialState.selectedProjKey
-    });
-
-    const ordenados = Array.from(activeSec.proyectosSet.values()).sort((a, b) => {
-      const score = x => (esProyectoRiesgoEspacial(x.p) ? 4 : 0) + (esProyectoCriticoEspacial(x.p) ? 2 : 0);
-      return score(b) - score(a);
-    });
-
-    const maxSatelites = 28;
-    const visibles = ordenados.slice(0, maxSatelites);
-    const extraCount = ordenados.length - visibles.length;
-    const n = visibles.length + (extraCount > 0 ? 1 : 0);
-
-    const iTiers = n <= 6
-      ? [{ rx: 265, ry: 185 }]
-      : n <= 14
-        ? [{ rx: 225, ry: 160 }, { rx: 375, ry: 255 }]
-        : [{ rx: 195, ry: 140 }, { rx: 325, ry: 220 }, { rx: 460, ry: 295 }];
-
-    visibles.forEach(({ p, idKey }, idx) => {
-      const tier = iTiers[idx % iTiers.length];
-      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, n) + ((idx % 2) * 0.03);
-      const jx = cx + tier.rx * Math.cos(angle);
-      const jy = cy + tier.ry * Math.sin(angle);
-      const satSize = 32;
-
-      const prioHex = colorPrioridadEspacial(p.prioridad);
-      const isSelected = spatialState.selectedProjKey === idKey;
-      dibujarCurvaEspacial(svg, cx, cy, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.6, secSize / 2, satSize / 2);
-
-      const tituloCorto = (p.proyecto || "Sin nombre").length > 24
-        ? `${(p.proyecto || "").slice(0, 22)}…`
-        : (p.proyecto || "Sin nombre");
-      const platTag = (p.dependencias || "").split(",")[0].trim() || p.estado || "";
-
-      nodesHtml += crearEsferaHtml({
-        x: jx,
-        y: jy,
-        sizePx: satSize,
-        colorHex: activeSec.colorHex,
-        badgeTop: (p.codigo || "REQ").replace("REQ-", ""),
-        title: `${p.codigo || "REQ"} · ${tituloCorto}`,
-        subtitle: platTag,
-        borderHex: prioHex,
-        onclickAttr: `espacialSeleccionarProyecto('${escapeEspacial(idKey)}')`,
-        ondblclickAttr: `verProyecto('${escapeEspacial(idKey)}')`,
-        active: isSelected,
-        isSatellite: true
-      });
-    });
-
-    if (extraCount > 0) {
-      const angle = (-Math.PI / 2) + (visibles.length * 2 * Math.PI) / n;
-      const jx = cx + 460 * Math.cos(angle);
-      const jy = cy + 295 * Math.sin(angle);
-      dibujarCurvaEspacial(svg, cx, cy, jx, jy, "#94a3b8", true, 0.55, secSize / 2, 16);
-      nodesHtml += crearEsferaHtml({
-        x: jx,
-        y: jy,
-        sizePx: 32,
-        colorHex: "#64748b",
-        badgeTop: `+${extraCount}`,
-        title: `${extraCount} más en panel`,
-        subtitle: "Ver lista derecha ›",
-        onclickAttr: `document.getElementById('spatialInspectorList')?.focus()`,
-        isSatellite: true
-      });
-    }
-  } else if (!activePlat) {
+  if (!activePlat) {
     spatialState.selectedPlatId = null;
   }
 

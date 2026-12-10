@@ -4552,7 +4552,7 @@ body.role-lector input[type="checkbox"] {
 
 .spatial-stage-header {
   padding: 14px 18px 4px;
-  z-index: 5;
+  z-index: 40;
   pointer-events: none;
   display: flex;
   align-items: flex-start;
