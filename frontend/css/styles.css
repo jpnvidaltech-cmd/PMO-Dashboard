@@ -2322,9 +2322,9 @@ body.role-lector input[type="checkbox"] {
 
 .header-divider {
   width: 1px;
-  height: 20px;
-  background: #e2e8f0;
-  margin: 0 4px;
+  height: 22px;
+  background: #cbd5e1;
+  margin: 0 6px;
 }
 
 .header-user-widget {
@@ -2586,7 +2586,7 @@ body.role-lector input[type="checkbox"] {
 }
 
 [data-theme="dark"] .header-divider {
-  background: #263244;
+  background: #3b4b63;
 }
 
 [data-theme="dark"] .user-profile-badge {
