@@ -459,18 +459,57 @@ function dibujarSinapsisNivel1(svg, x1, y1, x2, y2, color) {
   svg.appendChild(dot);
 }
 
-function dibujarCurvaEspacial(svg, x1, y1, x2, y2, color, isDashed = false, opacity = 0.5) {
-  const mx = (x1 + x2) / 2;
-  const my = (y1 + y2) / 2 - (isDashed ? 28 : 0);
+function dibujarCurvaEspacial(svg, x1, y1, x2, y2, color, isDashed = false, opacity = 0.55, r1 = 0, r2 = 0) {
+  const dx = x2 - x1;
+  const dy = y2 - y1;
+  const dist = Math.hypot(dx, dy) || 1;
+  const ux = dx / dist;
+  const uy = dy / dist;
+
+  // Recortar inicio y fin exactamente al borde de cada esfera
+  const pad1 = r1 > 0 ? Math.min(r1 + 1.5, dist * 0.4) : 0;
+  const pad2 = r2 > 0 ? Math.min(r2 + 1.5, dist * 0.4) : 0;
+  const sx = x1 + ux * pad1;
+  const sy = y1 + uy * pad1;
+  const ex = x2 - ux * pad2;
+  const ey = y2 - uy * pad2;
+
+  const bend = isDashed ? 28 : 8;
+  const mx = (sx + ex) / 2 - uy * bend;
+  const my = (sy + ey) / 2 + ux * bend;
+
   const path = svgElEspacial("path", {
-    d: `M ${x1} ${y1} Q ${mx} ${my}, ${x2} ${y2}`,
+    d: `M ${sx} ${sy} Q ${mx} ${my}, ${ex} ${ey}`,
     fill: "none",
     stroke: color,
-    "stroke-width": isDashed ? "2" : "1.8",
+    "stroke-width": isDashed ? "2" : "1.9",
     "stroke-opacity": String(opacity),
     ...(isDashed ? { "stroke-dasharray": "5 4" } : {})
   });
   svg.appendChild(path);
+
+  // Conector sutil en los bordes de conexión
+  if (r1 > 0) {
+    svg.appendChild(svgElEspacial("circle", {
+      cx: String(sx),
+      cy: String(sy),
+      r: "2.8",
+      fill: color,
+      "fill-opacity": "0.9",
+      stroke: "#0f172a",
+      "stroke-width": "1"
+    }));
+  }
+  if (r2 > 0) {
+    svg.appendChild(svgElEspacial("circle", {
+      cx: String(ex),
+      cy: String(ey),
+      r: "3.2",
+      fill: "#ffffff",
+      stroke: color,
+      "stroke-width": "1.8"
+    }));
+  }
 }
 
 function crearEsferaHtml({ x, y, sizePx, colorHex, badgeTop, title, subtitle, onclickAttr, ondblclickAttr = "", borderHex = "", active = false, dimmed = false, isSatellite = false }) {
@@ -478,16 +517,16 @@ function crearEsferaHtml({ x, y, sizePx, colorHex, badgeTop, title, subtitle, on
   const topPct = (y / 720) * 100;
   const ringStyle = borderHex
     ? `border: 2.5px solid ${borderHex};`
-    : `border: 2px solid rgba(255,255,255,0.45);`;
-  const activeRing = active ? `box-shadow: 0 0 0 4px rgba(59,130,246,0.35), 0 0 26px ${colorHex}99;` : `box-shadow: 0 0 20px ${colorHex}66, inset 0 0 10px rgba(255,255,255,0.35);`;
+    : `border: 2px solid rgba(255,255,255,0.55);`;
+  const activeRing = active ? `box-shadow: 0 0 0 4px rgba(59,130,246,0.38), 0 0 26px ${colorHex};` : `box-shadow: 0 0 20px ${colorHex}80, inset 0 0 10px rgba(255,255,255,0.32);`;
 
   return `
     <button type="button"
       onclick="${onclickAttr}"
       ${ondblclickAttr ? `ondblclick="${ondblclickAttr}"` : ""}
-      style="left: ${leftPct}%; top: ${topPct}%; opacity: ${dimmed ? "0.42" : "1"};"
+      style="left: ${leftPct}%; top: ${topPct}%; width: ${sizePx}px; height: ${sizePx}px; opacity: ${dimmed ? "0.45" : "1"};"
       class="spatial-orb-btn ${active ? "is-selected" : ""} ${isSatellite ? "is-satellite" : ""}">
-      <span class="spatial-orb-sphere" style="width:${sizePx}px; height:${sizePx}px; background: radial-gradient(circle at 32% 30%, #ffffffb0, ${colorHex} 58%, ${colorHex}99); ${ringStyle} ${activeRing}">
+      <span class="spatial-orb-sphere" style="width:${sizePx}px; height:${sizePx}px; background: radial-gradient(circle at 32% 30%, rgba(255,255,255,0.72) 0%, rgba(255,255,255,0.08) 54%, rgba(15,23,42,0.42) 100%), ${colorHex}; ${ringStyle} ${activeRing}">
         ${badgeTop ? `<span class="spatial-orb-inner-code">${escapeEspacial(badgeTop)}</span>` : ""}
       </span>
       <span class="spatial-orb-label">
@@ -522,8 +561,8 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
     const cy = 360;
     nodesHtml += `
       <button type="button" onclick="espacialIrNivel1()" style="left: 50%; top: 50%;" class="spatial-core-hub">
-        <span class="material-symbols-outlined">neurology</span>
-        <strong>Ministerio / PMO</strong>
+        <span class="spatial-core-badge">PMO</span>
+        <strong>Ministerio - MCH</strong>
         <span>${arbol.totalProyectos} Iniciativas · ${arbol.totalSecretarias} sec.</span>
       </button>
     `;
@@ -589,10 +628,11 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
   const platCoords = new Map();
 
   if (!activePlat) {
+    const secSize = 78;
     nodesHtml += crearEsferaHtml({
       x: cx,
       y: cy,
-      sizePx: 78,
+      sizePx: secSize,
       colorHex: activeSec.colorHex,
       badgeTop: activeSec.sigla,
       title: activeSec.nombre,
@@ -614,11 +654,11 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, pCount) + ((idx % 2) * 0.04);
       const px = cx + tier.rx * Math.cos(angle);
       const py = cy + tier.ry * Math.sin(angle);
-
-      platCoords.set(plat.id, { x: px, y: py });
-      dibujarCurvaEspacial(svg, cx, cy, px, py, plat.colorHex, false, 0.5);
-
       const size = Math.min(54, Math.max(34, 30 + plat.proyectos.length * 2.2));
+
+      platCoords.set(plat.id, { x: px, y: py, r: size / 2 });
+      dibujarCurvaEspacial(svg, cx, cy, px, py, plat.colorHex, false, 0.55, secSize / 2, size / 2);
+
       const critPlat = plat.proyectos.filter(item => esProyectoCriticoEspacial(item.p)).length;
       nodesHtml += crearEsferaHtml({
         x: px,
@@ -642,23 +682,25 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       const cA = platCoords.get(idA);
       const cB = platCoords.get(idB);
       if (cA && cB) {
-        dibujarCurvaEspacial(svg, cA.x, cA.y, cB.x, cB.y, "#fca5a5", true, 0.8);
+        dibujarCurvaEspacial(svg, cA.x, cA.y, cB.x, cB.y, "#fca5a5", true, 0.8, cA.r, cB.r);
       }
     });
   } else {
     // NIVEL 3 EN LIENZO: Secretaría Principal (izquierda) -> Plataforma (centro) -> Proyectos (abanico radial derecho)
     const secX = 215;
     const secY = 360;
+    const secSize = 72;
     const platX = 530;
     const platY = 360;
+    const platSize = 66;
 
-    dibujarCurvaEspacial(svg, secX, secY, platX, platY, activeSec.colorHex, false, 0.72);
+    dibujarCurvaEspacial(svg, secX, secY, platX, platY, activeSec.colorHex, false, 0.78, secSize / 2, platSize / 2);
 
     // Esfera de Secretaría Principal (permite volver al Nivel 2 de esa Secretaría)
     nodesHtml += crearEsferaHtml({
       x: secX,
       y: secY,
-      sizePx: 72,
+      sizePx: secSize,
       colorHex: activeSec.colorHex,
       badgeTop: activeSec.sigla,
       title: activeSec.nombre,
@@ -670,7 +712,7 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
     nodesHtml += crearEsferaHtml({
       x: platX,
       y: platY,
-      sizePx: 66,
+      sizePx: platSize,
       colorHex: activePlat.colorHex,
       badgeTop: activePlat.nombre.slice(0, 4).toUpperCase(),
       title: activePlat.nombre,
@@ -701,10 +743,11 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       const angle = n === 1 ? 0 : (-Math.PI * 0.56) + (idx * (Math.PI * 1.12)) / Math.max(1, n - 1);
       const jx = platX + tier.rx * Math.cos(angle);
       const jy = platY + tier.ry * Math.sin(angle);
+      const satSize = 34;
 
       const prioHex = colorPrioridadEspacial(p.prioridad);
       const isSelected = spatialState.selectedProjKey === idKey;
-      dibujarCurvaEspacial(svg, platX, platY, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.6);
+      dibujarCurvaEspacial(svg, platX, platY, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.65, platSize / 2, satSize / 2);
 
       const tituloCorto = (p.proyecto || "Sin nombre").length > 26
         ? `${(p.proyecto || "").slice(0, 24)}…`
@@ -713,7 +756,7 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       nodesHtml += crearEsferaHtml({
         x: jx,
         y: jy,
-        sizePx: 32,
+        sizePx: satSize,
         colorHex: activePlat.colorHex,
         badgeTop: (p.codigo || "REQ").replace("REQ-", ""),
         title: `${p.codigo || "REQ"} · ${tituloCorto}`,
@@ -730,7 +773,7 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       const angle = Math.PI * 0.56;
       const jx = platX + 485 * Math.cos(angle);
       const jy = platY + 300 * Math.sin(angle);
-      dibujarCurvaEspacial(svg, platX, platY, jx, jy, "#94a3b8", true, 0.45);
+      dibujarCurvaEspacial(svg, platX, platY, jx, jy, "#94a3b8", true, 0.55, platSize / 2, 17);
       nodesHtml += crearEsferaHtml({
         x: jx,
         y: jy,
