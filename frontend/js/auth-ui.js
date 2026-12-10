@@ -183,18 +183,6 @@
     }
   }
 
-  /**
-   * Rellena rápidamente credenciales de demostración
-   */
-  function rellenarLoginDemo(user, pass) {
-    const userField = document.getElementById("loginUsername");
-    const passField = document.getElementById("loginPassword");
-    if (userField) userField.value = user;
-    if (passField) passField.value = pass;
-    const errBox = document.getElementById("loginErrorMsg");
-    if (errBox) errBox.style.display = "none";
-  }
-
   // ----------------------------------------------------
   // Modal de Administración de Usuarios (Solo Admin)
   // ----------------------------------------------------
@@ -671,7 +659,6 @@
   window.mostrarModalLogin = mostrarModalLogin;
   window.cerrarModalLogin = cerrarModalLogin;
   window.procesarLogin = procesarLogin;
-  window.rellenarLoginDemo = rellenarLoginDemo;
   window.actualizarBarraUsuarioUI = actualizarBarraUsuarioUI;
   window.abrirModalAdminUsuarios = abrirModalAdminUsuarios;
   window.cerrarModalAdminUsuarios = cerrarModalAdminUsuarios;
