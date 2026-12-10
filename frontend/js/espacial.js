@@ -329,7 +329,7 @@ function renderEspacial() {
     if (spatialState.level2Focus === "iniciativas") {
       nivelLabel = `NIVEL 2 · ${activeSec.nombre.toUpperCase()} — INICIATIVAS`;
       stageTitle = `${activeSec.nombre} (${activeSec.totalProyectos} iniciativas)`;
-      stageSubtitle = "Vista directa por iniciativa. Haz clic en una esfera para ver sus acciones o cambia a Foco: Plataformas.";
+      stageSubtitle = "Haz clic en una esfera para ver sus tareas o cambia a Foco: Plataformas.";
     } else {
       nivelLabel = `NIVEL 2 · ${activeSec.nombre.toUpperCase()} — PLATAFORMAS`;
       stageTitle = `${activeSec.nombre} (${activeSec.totalProyectos} iniciativas)`;
