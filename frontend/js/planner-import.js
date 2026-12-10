@@ -91,10 +91,12 @@ function parsearChecklistPlanner(checklistStr, completadosStr) {
     cantComp = parseInt(mComp[1], 10) || 0;
   }
 
-  return items.map((titulo, idx) => {
-    const yaHecho = idx < cantComp || /\[(?:realizado|finalizado|completado)\]/i.test(titulo);
-    return yaHecho && !titulo.startsWith("✓") ? `✓ ${titulo}` : titulo;
-  });
+  return items.map((titulo, idx) => ({
+    id: `pln-chk-${idx + 1}`,
+    label: titulo,
+    done: idx < cantComp || /\[(?:realizado|finalizado|completado)\]/i.test(titulo),
+    origen: "planner"
+  }));
 }
 
 /**
@@ -241,7 +243,7 @@ function parsearArchivoPlanner(buffer, fileName = "") {
       solicitante: creadoPor || "",
       fecha: fechaIni || new Date().toISOString().split("T")[0],
       fechaLimite: fechaLim,
-      tickets: parsearChecklistPlanner(checklistStr, compStr),
+      checklistItems: parsearChecklistPlanner(checklistStr, compStr),
       descripcion: notasInfo.descripcion,
       proximoPaso: notasInfo.resumenReciente,
       checklistResumen: String(compStr || "").trim()
@@ -396,6 +398,14 @@ function confirmarImportacionPlanner() {
       const idx = proyectos.findIndex(p => p.id === item.existenteId);
       if (idx !== -1) {
         const prev = proyectos[idx];
+        const prevHitos = prev.hitos || { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false };
+        const prevExtras = Array.isArray(prevHitos.extras) ? prevHitos.extras : [];
+        const manualExtras = prevExtras.filter(ext => ext && ext.origen !== "planner" && !String(ext.id || "").startsWith("pln-chk-"));
+        const plannerExtras = (item.checklistItems || []).map(chk => {
+          const prevChk = prevExtras.find(e => e && e.label === chk.label);
+          return { ...chk, done: chk.done || Boolean(prevChk && prevChk.done) };
+        });
+
         proyectos[idx] = {
           ...prev,
           proyecto: item.proyecto,
@@ -408,7 +418,11 @@ function confirmarImportacionPlanner() {
           fechaLimite: item.fechaLimite || prev.fechaLimite,
           descripcion: item.descripcion || prev.descripcion,
           proximoPaso: item.proximoPaso || prev.proximoPaso,
-          tickets: item.tickets.length > 0 ? item.tickets : (prev.tickets || []),
+          hitos: {
+            ...prevHitos,
+            extras: item.checklistItems && item.checklistItems.length > 0 ? [...plannerExtras, ...manualExtras] : prevExtras
+          },
+          tickets: Array.isArray(prev.tickets) ? prev.tickets : [],
           origen: prev.origen === "manual" ? "planner" : (prev.origen || "planner"),
           plannerId: item.plannerId
         };
@@ -437,8 +451,15 @@ function confirmarImportacionPlanner() {
       proximoHito: "",
       proximoPaso: item.proximoPaso || "",
       descripcion: item.descripcion || "",
-      hitos: { relevamiento: false, funcional: false, desarrollo: false, testeo: false, produccion: false },
-      tickets: item.tickets || [],
+      hitos: {
+        relevamiento: false,
+        funcional: false,
+        desarrollo: false,
+        testeo: false,
+        produccion: false,
+        extras: item.checklistItems || []
+      },
+      tickets: [],
       gantt: null,
       origen: "planner",
       plannerId: item.plannerId
