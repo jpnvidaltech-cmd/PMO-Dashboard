@@ -115,6 +115,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   // Escuchar cierre de modales con Escape
   window.addEventListener("keydown", (e) => {
     if (e.key === "Escape") {
+      cerrarMenusTopbar();
       cerrarModalProyecto();
       if (typeof cerrarModalTarjetaKanban === "function") cerrarModalTarjetaKanban();
       if (typeof cerrarModalImportar === "function") cerrarModalImportar();
@@ -124,7 +125,31 @@ window.addEventListener("DOMContentLoaded", async () => {
   // Cerrar únicamente modales de solo lectura/tarjeta al hacer clic fuera.
   // Se evita cerrar #modalProyecto y #modalImportar por clic externo para no perder datos al editar.
   window.addEventListener("click", (e) => {
+    if (!e.target.closest(".topbar-dropdown")) {
+      cerrarMenusTopbar();
+    }
     const modalT = document.getElementById("modalTarjetaKanban");
     if (modalT && e.target === modalT && typeof cerrarModalTarjetaKanban === "function") cerrarModalTarjetaKanban();
   });
 });
+
+function toggleTopbarDropdown(id, event) {
+  if (event) event.stopPropagation();
+  const target = document.getElementById(id);
+  if (!target) return;
+  const estabaAbierto = target.classList.contains("is-open");
+  cerrarMenusTopbar();
+  if (!estabaAbierto) {
+    target.classList.add("is-open");
+    const btn = target.querySelector("button[aria-haspopup]");
+    if (btn) btn.setAttribute("aria-expanded", "true");
+  }
+}
+
+function cerrarMenusTopbar() {
+  document.querySelectorAll(".topbar-dropdown.is-open").forEach(el => {
+    el.classList.remove("is-open");
+    const btn = el.querySelector("button[aria-haspopup]");
+    if (btn) btn.setAttribute("aria-expanded", "false");
+  });
+}

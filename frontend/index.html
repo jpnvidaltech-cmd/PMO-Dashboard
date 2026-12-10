@@ -75,32 +75,50 @@
         </div>
 
         <div class="header-portfolio-actions">
-          <button class="btn btn-topbar-success rbac-write" onclick="abrirModalImportar()">
-            <span class="material-symbols-outlined">auto_awesome</span>
-            <span>Importar de Copilot</span>
-          </button>
-
-          <button class="btn btn-topbar-neutral rbac-write" onclick="abrirModalImportarPlanner()" title="Importar o actualizar proyectos desde Microsoft Planner (.csv / .xlsx)">
-            <span class="material-symbols-outlined icon-accent">view_kanban</span>
-            <span>Importar Planner</span>
-          </button>
+          <!-- Menú Desplegable: Importar -->
+          <div class="topbar-dropdown rbac-write" id="dropdownImportar">
+            <button type="button" class="btn btn-topbar-success" onclick="toggleTopbarDropdown('dropdownImportar', event)" aria-haspopup="true" aria-expanded="false">
+              <span class="material-symbols-outlined">upload_file</span>
+              <span>Importar</span>
+              <span class="material-symbols-outlined topbar-caret">expand_more</span>
+            </button>
+            <div class="topbar-dropdown-menu" role="menu">
+              <button type="button" class="topbar-dropdown-item" onclick="abrirModalImportar(); cerrarMenusTopbar();" role="menuitem">
+                <span class="material-symbols-outlined icon-success">auto_awesome</span>
+                <span>Desde Copilot (JSON)</span>
+              </button>
+              <button type="button" class="topbar-dropdown-item" onclick="abrirModalImportarPlanner(); cerrarMenusTopbar();" role="menuitem">
+                <span class="material-symbols-outlined icon-accent">view_kanban</span>
+                <span>Desde Planner (.csv / .xlsx)</span>
+              </button>
+            </div>
+          </div>
 
           <button class="btn btn-topbar-success" onclick="exportarExcel()" title="Exportar reporte formal a Microsoft Excel (.xlsx)">
             <span class="material-symbols-outlined">table_view</span>
             <span>Exportar Excel</span>
           </button>
 
-          <div class="topbar-pill-group">
-            <button type="button" class="topbar-pill-btn" onclick="backupJSON()" title="Descargar copia de seguridad en formato JSON">
-              <span class="material-symbols-outlined icon-accent">save</span>
-              <span>Backup</span>
-            </button>
+          <div class="header-divider"></div>
 
-            <label class="topbar-pill-btn rbac-write" style="cursor: pointer;" title="Restaurar backup previo">
-              <span class="material-symbols-outlined">folder_open</span>
-              <span>Restaurar</span>
-              <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event)" accept=".json">
-            </label>
+          <!-- Menú Desplegable: Soporte (Backup / Restaurar) -->
+          <div class="topbar-dropdown" id="dropdownSoporte">
+            <button type="button" class="btn btn-topbar-neutral" onclick="toggleTopbarDropdown('dropdownSoporte', event)" aria-haspopup="true" aria-expanded="false">
+              <span class="material-symbols-outlined icon-accent">shield</span>
+              <span>Soporte</span>
+              <span class="material-symbols-outlined topbar-caret">expand_more</span>
+            </button>
+            <div class="topbar-dropdown-menu is-right" role="menu">
+              <button type="button" class="topbar-dropdown-item" onclick="backupJSON(); cerrarMenusTopbar();" role="menuitem">
+                <span class="material-symbols-outlined icon-accent">save</span>
+                <span>Descargar Backup (.json)</span>
+              </button>
+              <label class="topbar-dropdown-item rbac-write" style="cursor: pointer;" role="menuitem">
+                <span class="material-symbols-outlined">folder_open</span>
+                <span>Restaurar Backup (.json)</span>
+                <input type="file" id="restoreFile" style="display: none;" onchange="restaurarJSON(event); cerrarMenusTopbar();" accept=".json">
+              </label>
+            </div>
           </div>
         </div>
       </div>
