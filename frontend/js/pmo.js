@@ -749,7 +749,7 @@ function renderPMO(forzarReconstruccion = false) {
               onclick="toggleDropdownEstados(event)"
               title="${obtenerTituloTooltipEstados()}">
               <span id="multiselectEstadoLabel">${obtenerTextoTriggerEstado()}</span>
-              <span class="multiselect-arrow">▾</span>
+              <span class="material-symbols-outlined multiselect-arrow">expand_more</span>
             </button>
 
             <div class="multiselect-menu" id="multiselectEstadoMenu" onclick="event.stopPropagation()">
