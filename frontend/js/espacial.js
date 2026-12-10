@@ -316,10 +316,10 @@ function renderEspacial() {
   if (activeSec && !activePlat) {
     nivelLabel = `NIVEL 2 · ${activeSec.nombre.toUpperCase()} — PLATAFORMAS`;
     stageTitle = `${activeSec.nombre} (${activeSec.totalProyectos} iniciativas)`;
-    stageSubtitle = "Haz clic en una Plataforma para orbitar sus proyectos o explora el panel lateral.";
+    stageSubtitle = "Haz clic en una Plataforma para ver sus proyectos y la relación con la Secretaría.";
   } else if (activeSec && activePlat) {
-    nivelLabel = `NIVEL 2 · ${activeSec.sigla} › ${activePlat.nombre.toUpperCase()}`;
-    stageTitle = `Plataforma ${activePlat.nombre} (${activePlat.proyectos.length} proyectos)`;
+    nivelLabel = `NIVEL 3 · ${activeSec.sigla} › ${activePlat.nombre.toUpperCase()}`;
+    stageTitle = `${activeSec.nombre} › ${activePlat.nombre} (${activePlat.proyectos.length} ${activePlat.proyectos.length === 1 ? 'proyecto' : 'proyectos'})`;
     stageSubtitle = "Haz clic en un proyecto para ver sus acciones (Vista / Edición / Kanban / Eliminar) o doble clic para abrir la ficha.";
   }
 
@@ -404,14 +404,18 @@ function renderEspacial() {
       <div class="spatial-main-grid">
         <section class="spatial-canvas-panel">
           <div class="spatial-stage-header">
-            <div>
+            <div class="spatial-stage-header-card">
               <span class="spatial-level-badge">${nivelLabel}</span>
               <h2 class="spatial-stage-title">${escapeEspacial(stageTitle)}</h2>
               <p class="spatial-stage-subtitle">${escapeEspacial(stageSubtitle)}</p>
             </div>
+            <div class="spatial-stage-hint">
+              <span class="material-symbols-outlined">touch_app</span>
+              <span>Click para drill-down · Rueda para Zoom</span>
+            </div>
           </div>
 
-          <div class="spatial-stage-viewport" id="spatialStageViewport" title="Usa la rueda del mouse para hacer Zoom In / Zoom Out y arrastra el fondo para desplazarte">
+          <div class="spatial-stage-viewport" id="spatialStageViewport">
             <div id="spatialCanvasStage" class="spatial-canvas-stage" style="transform: translate(${spatialState.panX}px, ${spatialState.panY}px) scale(${spatialState.zoom});">
               <svg id="spatialSvgLayer" class="spatial-svg-layer" viewBox="0 0 1200 720" preserveAspectRatio="xMidYMid meet"></svg>
               <div id="spatialNodesLayer" class="spatial-nodes-layer"></div>
@@ -433,6 +437,26 @@ function svgElEspacial(tag, attrs = {}) {
   const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
   Object.entries(attrs).forEach(([k, v]) => el.setAttribute(k, v));
   return el;
+}
+
+function dibujarSinapsisNivel1(svg, x1, y1, x2, y2, color) {
+  const dx = (x2 - x1) * 0.45;
+  const path = svgElEspacial("path", {
+    d: `M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`,
+    fill: "none",
+    stroke: color,
+    "stroke-width": "2.4",
+    "stroke-opacity": "0.8"
+  });
+  svg.appendChild(path);
+
+  const dot = svgElEspacial("circle", {
+    cx: String((x1 + x2) / 2),
+    cy: String((y1 + y2) / 2),
+    r: "4",
+    fill: color
+  });
+  svg.appendChild(dot);
 }
 
 function dibujarCurvaEspacial(svg, x1, y1, x2, y2, color, isDashed = false, opacity = 0.5) {
@@ -492,45 +516,66 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
     return;
   }
 
-  // NIVEL 1: Ministerio (Centro) -> Secretarías (Órbita planetaria conectada)
+  // NIVEL 1: Estilo Red Sináptica — Núcleo Ministerio/PMO + Tarjetas de Secretarías conectadas
   if (!activeSec) {
     const cx = 600;
     const cy = 360;
-    nodesHtml += crearEsferaHtml({
-      x: cx,
-      y: cy,
-      sizePx: 82,
-      colorHex: "#2563eb",
-      badgeTop: "MCH",
-      title: "Ministerio",
-      subtitle: `${arbol.totalProyectos} proyectos · ${arbol.totalSecretarias} sec.`,
-      onclickAttr: "espacialIrNivel1()",
-      active: true
-    });
+    nodesHtml += `
+      <button type="button" onclick="espacialIrNivel1()" style="left: 50%; top: 50%;" class="spatial-core-hub">
+        <span class="material-symbols-outlined">neurology</span>
+        <strong>Ministerio / PMO</strong>
+        <span>${arbol.totalProyectos} Iniciativas · ${arbol.totalSecretarias} sec.</span>
+      </button>
+    `;
 
     const secs = arbol.secretarias;
     const count = secs.length;
-    const rx = count <= 4 ? 300 : 380;
-    const ry = count <= 4 ? 185 : 230;
+
+    // Coordenadas armónicas según cantidad de Secretarías (estilo constelación de tarjetas)
+    let coords = [];
+    if (count === 1) {
+      coords = [{ x: 910, y: 360 }];
+    } else if (count === 2) {
+      coords = [{ x: 260, y: 360 }, { x: 940, y: 360 }];
+    } else if (count === 3) {
+      coords = [{ x: 260, y: 205 }, { x: 940, y: 205 }, { x: 600, y: 585 }];
+    } else if (count === 4) {
+      coords = [{ x: 260, y: 205 }, { x: 940, y: 205 }, { x: 940, y: 515 }, { x: 260, y: 515 }];
+    } else if (count === 5) {
+      coords = [{ x: 255, y: 195 }, { x: 945, y: 195 }, { x: 965, y: 475 }, { x: 600, y: 605 }, { x: 235, y: 475 }];
+    } else {
+      for (let i = 0; i < count; i++) {
+        const angle = (-Math.PI / 2) + (i * 2 * Math.PI) / count;
+        coords.push({
+          x: cx + 385 * Math.cos(angle),
+          y: cy + 235 * Math.sin(angle)
+        });
+      }
+    }
 
     secs.forEach((sec, idx) => {
-      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, count);
-      const sx = cx + rx * Math.cos(angle);
-      const sy = cy + ry * Math.sin(angle);
-      const size = Math.min(68, Math.max(42, 36 + Math.round(sec.totalProyectos * 1.4)));
+      const pos = coords[idx];
+      dibujarSinapsisNivel1(svg, cx, cy, pos.x, pos.y, sec.colorHex);
 
-      dibujarCurvaEspacial(svg, cx, cy, sx, sy, sec.colorHex, false, 0.55);
-      nodesHtml += crearEsferaHtml({
-        x: sx,
-        y: sy,
-        sizePx: size,
-        colorHex: sec.colorHex,
-        badgeTop: sec.sigla,
-        title: sec.nombre,
-        subtitle: `${sec.totalProyectos} proy · ${sec.plataformas.length} plat.${sec.riesgos > 0 ? ` · ${sec.riesgos}⚠` : ""}`,
-        borderHex: sec.riesgos > 0 ? "#fca5a5" : "",
-        onclickAttr: `espacialSeleccionarSecretaria('${escapeEspacial(sec.id)}')`
-      });
+      const leftPct = (pos.x / 1200) * 100;
+      const topPct = (pos.y / 720) * 100;
+      const enFecha = sec.totalProyectos > 0
+        ? Math.max(0, Math.round(((sec.totalProyectos - sec.riesgos) / sec.totalProyectos) * 100))
+        : 100;
+
+      nodesHtml += `
+        <button type="button"
+          onclick="espacialSeleccionarSecretaria('${escapeEspacial(sec.id)}')"
+          style="left: ${leftPct}%; top: ${topPct}%; border-color: ${sec.colorHex};"
+          class="spatial-sec-card">
+          <div class="spatial-sec-card-top">
+            <span class="spatial-sec-sigla" style="color:${sec.colorHex}; border-color:${sec.colorHex}55; background:${sec.colorHex}18;">${escapeEspacial(sec.sigla)}</span>
+            <span class="spatial-sec-plat-count">${sec.plataformas.length} plat.</span>
+          </div>
+          <div class="spatial-sec-card-title">${escapeEspacial(sec.nombre)}</div>
+          <div class="spatial-sec-card-sub">${sec.totalProyectos} iniciativas · ${enFecha}% en fecha</div>
+        </button>
+      `;
     });
 
     nodes.innerHTML = nodesHtml;
@@ -601,15 +646,35 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       }
     });
   } else {
-    // Plataforma en el CENTRO + todos sus proyectos saliendo radialmente (con radios variables no equidistantes)
+    // NIVEL 3 EN LIENZO: Secretaría Principal (izquierda) -> Plataforma (centro) -> Proyectos (abanico radial derecho)
+    const secX = 215;
+    const secY = 360;
+    const platX = 530;
+    const platY = 360;
+
+    dibujarCurvaEspacial(svg, secX, secY, platX, platY, activeSec.colorHex, false, 0.72);
+
+    // Esfera de Secretaría Principal (permite volver al Nivel 2 de esa Secretaría)
     nodesHtml += crearEsferaHtml({
-      x: cx,
-      y: cy,
+      x: secX,
+      y: secY,
       sizePx: 72,
+      colorHex: activeSec.colorHex,
+      badgeTop: activeSec.sigla,
+      title: activeSec.nombre,
+      subtitle: "Secretaría Principal (volver)",
+      onclickAttr: "espacialSeleccionarPlataforma(null)"
+    });
+
+    // Esfera de Plataforma en foco
+    nodesHtml += crearEsferaHtml({
+      x: platX,
+      y: platY,
+      sizePx: 66,
       colorHex: activePlat.colorHex,
       badgeTop: activePlat.nombre.slice(0, 4).toUpperCase(),
       title: activePlat.nombre,
-      subtitle: `${activePlat.proyectos.length} proyectos (clic volver)`,
+      subtitle: `${activePlat.proyectos.length} ${activePlat.proyectos.length === 1 ? "proyecto" : "proyectos"}`,
       onclickAttr: "espacialSeleccionarPlataforma(null)",
       active: !spatialState.selectedProjKey
     });
@@ -619,26 +684,27 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
       return score(b) - score(a);
     });
 
-    const maxSatelites = 24;
+    const maxSatelites = 20;
     const visibles = ordenados.slice(0, maxSatelites);
     const extraCount = ordenados.length - visibles.length;
     const n = visibles.length + (extraCount > 0 ? 1 : 0);
 
-    const pTiers = n <= 6
-      ? [{ rx: 255, ry: 185 }]
-      : n <= 12
-        ? [{ rx: 225, ry: 165 }, { rx: 375, ry: 255 }]
-        : [{ rx: 205, ry: 145 }, { rx: 335, ry: 225 }, { rx: 465, ry: 295 }];
+    const pTiers = n <= 5
+      ? [{ rx: 280, ry: 205 }]
+      : n <= 10
+        ? [{ rx: 245, ry: 175 }, { rx: 390, ry: 260 }]
+        : [{ rx: 230, ry: 160 }, { rx: 355, ry: 240 }, { rx: 485, ry: 300 }];
 
     visibles.forEach(({ p, idKey }, idx) => {
       const tier = pTiers[idx % pTiers.length];
-      const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / Math.max(1, n);
-      const jx = cx + tier.rx * Math.cos(angle);
-      const jy = cy + tier.ry * Math.sin(angle);
+      // Abanico radial en el semicírculo derecho (-115° a +115°) para nunca chocar con la Secretaría Principal a la izquierda
+      const angle = n === 1 ? 0 : (-Math.PI * 0.56) + (idx * (Math.PI * 1.12)) / Math.max(1, n - 1);
+      const jx = platX + tier.rx * Math.cos(angle);
+      const jy = platY + tier.ry * Math.sin(angle);
 
       const prioHex = colorPrioridadEspacial(p.prioridad);
       const isSelected = spatialState.selectedProjKey === idKey;
-      dibujarCurvaEspacial(svg, cx, cy, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.55);
+      dibujarCurvaEspacial(svg, platX, platY, jx, jy, prioHex, esProyectoRiesgoEspacial(p), isSelected ? 0.95 : 0.6);
 
       const tituloCorto = (p.proyecto || "Sin nombre").length > 26
         ? `${(p.proyecto || "").slice(0, 24)}…`
@@ -661,10 +727,10 @@ function dibujarGrafoEspacial(arbol, activeSec, activePlat) {
     });
 
     if (extraCount > 0) {
-      const angle = (-Math.PI / 2) + (visibles.length * 2 * Math.PI) / n;
-      const jx = cx + 465 * Math.cos(angle);
-      const jy = cy + 295 * Math.sin(angle);
-      dibujarCurvaEspacial(svg, cx, cy, jx, jy, "#94a3b8", true, 0.45);
+      const angle = Math.PI * 0.56;
+      const jx = platX + 485 * Math.cos(angle);
+      const jy = platY + 300 * Math.sin(angle);
+      dibujarCurvaEspacial(svg, platX, platY, jx, jy, "#94a3b8", true, 0.45);
       nodesHtml += crearEsferaHtml({
         x: jx,
         y: jy,
