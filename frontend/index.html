@@ -613,6 +613,86 @@
     </div>
   </div>
 
+  <!-- MODAL: Autogestión — Cambiar Mi Contraseña -->
+  <div class="modal-overlay" id="modalCambiarMiPassword">
+    <div class="modal-content modal-reset-password">
+      <div class="modal-header modal-admin-header">
+        <div class="modal-admin-title-group">
+          <div class="modal-admin-icon">
+            <span class="material-symbols-outlined">key</span>
+          </div>
+          <div>
+            <h2>Cambiar Mi Contraseña</h2>
+            <small class="text-muted">Cuenta: <strong id="miPassUserLabel">@usuario</strong></small>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" onclick="cerrarModalCambiarMiPassword()" aria-label="Cerrar modal">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="formCambiarMiPassword" onsubmit="confirmarCambiarMiPassword(event)">
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+          <div id="miPassErrorMsg" class="alert-error-box" style="display: none;"></div>
+
+          <div class="form-group">
+            <label for="miPassActual">Contraseña Actual</label>
+            <div class="pw-input-wrap">
+              <input type="password" id="miPassActual" placeholder="Ingresa tu contraseña actual" required autocomplete="current-password" oninput="evaluarRequisitosMiPassword()">
+              <button type="button" class="pw-toggle-btn" onclick="toggleVisibilidadPassword('miPassActual', this)" title="Mostrar / ocultar">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="miPassNueva1">Nueva Contraseña</label>
+            <div class="pw-input-wrap">
+              <input type="password" id="miPassNueva1" placeholder="Ingresa la nueva contraseña" required autocomplete="new-password" oninput="evaluarRequisitosMiPassword()">
+              <button type="button" class="pw-toggle-btn" onclick="toggleVisibilidadPassword('miPassNueva1', this)" title="Mostrar / ocultar">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="miPassNueva2">Confirmar Nueva Contraseña</label>
+            <div class="pw-input-wrap">
+              <input type="password" id="miPassNueva2" placeholder="Repite la nueva contraseña" required autocomplete="new-password" oninput="evaluarRequisitosMiPassword()">
+              <button type="button" class="pw-toggle-btn" onclick="toggleVisibilidadPassword('miPassNueva2', this)" title="Mostrar / ocultar">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pw-rules-box" aria-live="polite">
+            <div class="pw-rule-item" id="miPwRuleLength">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Mínimo 8 caracteres</span>
+            </div>
+            <div class="pw-rule-item" id="miPwRuleNumber">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Al menos un número (0-9)</span>
+            </div>
+            <div class="pw-rule-item" id="miPwRuleSpecial">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Al menos un carácter especial (!@#$%...)</span>
+            </div>
+            <div class="pw-rule-item" id="miPwRuleMatch">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Ambas contraseñas nuevas coinciden</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalCambiarMiPassword()">Cancelar</button>
+          <button type="submit" id="btnConfirmarMiPass" class="btn btn-primary" disabled>Actualizar Contraseña</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- MODAL: Registro de Auditoría del Sistema (Solo Administrador) -->
   <div class="modal-overlay" id="modalAdminAuditoria">
     <div class="modal-content modal-admin-users">

@@ -93,6 +93,9 @@
           <span class="user-role ${rolInfo.class}">${rolInfo.label}</span>
         </div>
       </div>
+      <button type="button" class="btn-topbar-logout-icon" onclick="abrirModalCambiarMiPassword()" title="Cambiar Mi Contraseña" aria-label="Cambiar mi contraseña">
+        <span class="material-symbols-outlined">key</span>
+      </button>
       <button type="button" class="btn-topbar-logout-icon" onclick="API.Auth.logout()" title="Cerrar Sesión Segura" aria-label="Cerrar sesión">
         <span class="material-symbols-outlined">logout</span>
       </button>
@@ -336,23 +339,125 @@
     if (icon) icon.textContent = cumple ? "check_circle" : "radio_button_unchecked";
   }
 
-  function evaluarRequisitosPasswordModal() {
-    const p1 = document.getElementById("resetPassInput1")?.value || "";
-    const p2 = document.getElementById("resetPassInput2")?.value || "";
-
+  function evaluarPoliticaYReglas(p1, p2, ruleIds) {
     const okLen = p1.length >= 8;
     const okNum = /\d/.test(p1);
     const okSpec = /[^A-Za-z0-9\s]/.test(p1);
     const okMatch = p1.length > 0 && p1 === p2;
 
-    actualizarReglaVisual("pwRuleLength", okLen);
-    actualizarReglaVisual("pwRuleNumber", okNum);
-    actualizarReglaVisual("pwRuleSpecial", okSpec);
-    actualizarReglaVisual("pwRuleMatch", okMatch);
+    actualizarReglaVisual(ruleIds.len, okLen);
+    actualizarReglaVisual(ruleIds.num, okNum);
+    actualizarReglaVisual(ruleIds.spec, okSpec);
+    actualizarReglaVisual(ruleIds.match, okMatch);
 
+    return okLen && okNum && okSpec && okMatch;
+  }
+
+  function evaluarRequisitosPasswordModal() {
+    const p1 = document.getElementById("resetPassInput1")?.value || "";
+    const p2 = document.getElementById("resetPassInput2")?.value || "";
+    const valido = evaluarPoliticaYReglas(p1, p2, {
+      len: "pwRuleLength",
+      num: "pwRuleNumber",
+      spec: "pwRuleSpecial",
+      match: "pwRuleMatch"
+    });
     const btn = document.getElementById("btnConfirmarResetPass");
-    if (btn) {
-      btn.disabled = !(okLen && okNum && okSpec && okMatch);
+    if (btn) btn.disabled = !valido;
+  }
+
+  function abrirModalCambiarMiPassword() {
+    const user = API.getUser();
+    if (!user) {
+      mostrarModalLogin();
+      return;
+    }
+    const modal = document.getElementById("modalCambiarMiPassword");
+    if (!modal) return;
+
+    const label = document.getElementById("miPassUserLabel");
+    if (label) label.textContent = `@${user.username}`;
+
+    const errBox = document.getElementById("miPassErrorMsg");
+    if (errBox) {
+      errBox.style.display = "none";
+      errBox.textContent = "";
+    }
+
+    ["miPassActual", "miPassNueva1", "miPassNueva2"].forEach(id => {
+      const inp = document.getElementById(id);
+      if (inp) {
+        inp.value = "";
+        inp.type = "password";
+      }
+    });
+    modal.querySelectorAll(".pw-toggle-btn .material-symbols-outlined").forEach(ic => {
+      ic.textContent = "visibility";
+    });
+
+    evaluarRequisitosMiPassword();
+    modal.classList.add("activo");
+    const inpActual = document.getElementById("miPassActual");
+    if (inpActual) setTimeout(() => inpActual.focus(), 50);
+  }
+
+  function cerrarModalCambiarMiPassword() {
+    const modal = document.getElementById("modalCambiarMiPassword");
+    if (modal) modal.classList.remove("activo");
+  }
+
+  function evaluarRequisitosMiPassword() {
+    const actual = document.getElementById("miPassActual")?.value || "";
+    const p1 = document.getElementById("miPassNueva1")?.value || "";
+    const p2 = document.getElementById("miPassNueva2")?.value || "";
+    const valido = evaluarPoliticaYReglas(p1, p2, {
+      len: "miPwRuleLength",
+      num: "miPwRuleNumber",
+      spec: "miPwRuleSpecial",
+      match: "miPwRuleMatch"
+    });
+    const btn = document.getElementById("btnConfirmarMiPass");
+    if (btn) btn.disabled = !(actual.length > 0 && valido);
+  }
+
+  async function confirmarCambiarMiPassword(e) {
+    e.preventDefault();
+    const actual = document.getElementById("miPassActual")?.value || "";
+    const p1 = document.getElementById("miPassNueva1")?.value || "";
+    const p2 = document.getElementById("miPassNueva2")?.value || "";
+    const errBox = document.getElementById("miPassErrorMsg");
+    const btn = document.getElementById("btnConfirmarMiPass");
+
+    if (errBox) {
+      errBox.style.display = "none";
+      errBox.textContent = "";
+    }
+
+    const errPol = validarPoliticaPasswordCliente(p1);
+    if (errPol) {
+      if (errBox) { errBox.textContent = errPol; errBox.style.display = "block"; }
+      return;
+    }
+    if (p1 !== p2) {
+      if (errBox) { errBox.textContent = "Las contraseñas nuevas no coinciden."; errBox.style.display = "block"; }
+      return;
+    }
+
+    if (btn) { btn.disabled = true; btn.textContent = "Guardando..."; }
+    try {
+      await API.Auth.cambiarPassword(actual, p1);
+      cerrarModalCambiarMiPassword();
+      if (typeof mostrarToast === "function") {
+        mostrarToast("Tu contraseña ha sido actualizada con éxito.", "success");
+      }
+    } catch (err) {
+      if (errBox) {
+        errBox.textContent = err.message || "No se pudo actualizar la contraseña.";
+        errBox.style.display = "block";
+      }
+    } finally {
+      if (btn) btn.textContent = "Actualizar Contraseña";
+      evaluarRequisitosMiPassword();
     }
   }
 
@@ -580,5 +685,9 @@
   window.toggleVisibilidadPassword = toggleVisibilidadPassword;
   window.evaluarRequisitosPasswordModal = evaluarRequisitosPasswordModal;
   window.confirmarResetPasswordAdmin = confirmarResetPasswordAdmin;
+  window.abrirModalCambiarMiPassword = abrirModalCambiarMiPassword;
+  window.cerrarModalCambiarMiPassword = cerrarModalCambiarMiPassword;
+  window.evaluarRequisitosMiPassword = evaluarRequisitosMiPassword;
+  window.confirmarCambiarMiPassword = confirmarCambiarMiPassword;
   window.crearNuevoUsuarioAdmin = crearNuevoUsuarioAdmin;
 })(window);
