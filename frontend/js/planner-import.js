@@ -581,9 +581,13 @@ function confirmarImportacionPlanner() {
 
   if (typeof guardar === "function") guardar();
   cerrarModalImportarPlanner();
-  if (typeof renderPMO === "function") renderPMO();
+  if (typeof renderPMO === "function") renderPMO(true);
   if (typeof renderDashboard === "function") renderDashboard();
   if (typeof renderPlanner === "function") renderPlanner();
+  if (typeof renderEspacial === "function") {
+    const espSec = document.getElementById("espacial");
+    if (espSec && espSec.style.display !== "none") renderEspacial();
+  }
 
   if (typeof mostrarToast === "function") {
     mostrarToast(`Planner importado: ${agregados} nuevo(s), ${actualizados} actualizado(s).`, "success");

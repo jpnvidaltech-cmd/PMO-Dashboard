@@ -91,9 +91,13 @@ function procesarImportacionCopilot() {
     cerrarModalImportar();
 
     // Actualizar todas las pantallas
-    renderPMO();
+    renderPMO(true);
     renderDashboard();
     renderPlanner();
+    if (typeof renderEspacial === "function") {
+      const espSec = document.getElementById("espacial");
+      if (espSec && espSec.style.display !== "none") renderEspacial();
+    }
 
     mostrarToast(`Importación exitosa: ${agregados} nuevo(s), ${actualizados} actualizado(s).`, "success");
 
