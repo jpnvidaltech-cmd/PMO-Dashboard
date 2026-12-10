@@ -4,7 +4,7 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
-const { requireAuth, registrarAuditoria, JWT_SECRET } = require('../middleware/auth');
+const { requireAuth, registrarAuditoria, esCuentaSuperadmin, validarPoliticaPassword, JWT_SECRET } = require('../middleware/auth');
 
 const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
 
@@ -27,7 +27,7 @@ router.post('/login', async (req, res) => {
 
     // Buscar por username o email
     const query = `
-      SELECT id, username, email, password_hash, nombre_completo, rol, activo 
+      SELECT id, username, email, password_hash, nombre_completo, rol, activo, COALESCE(es_superadmin, false) AS es_superadmin 
       FROM usuarios 
       WHERE LOWER(username) = $1 OR LOWER(email) = $1
     `;
@@ -68,6 +68,8 @@ router.post('/login', async (req, res) => {
 
     const token = jwt.sign(tokenPayload, JWT_SECRET, { expiresIn: JWT_EXPIRES_IN });
 
+    await db.query('UPDATE usuarios SET ultima_actividad = NOW() WHERE id = $1', [user.id]);
+
     // Registrar en auditoría
     await registrarAuditoria(user.id, user.username, 'LOGIN', 'auth', String(user.id), {
       ip: req.ip,
@@ -84,6 +86,7 @@ router.post('/login', async (req, res) => {
         email: user.email,
         nombre_completo: user.nombre_completo,
         rol: user.rol,
+        es_superadmin: esCuentaSuperadmin(user),
       },
     });
   } catch (err) {
@@ -121,10 +124,11 @@ router.post('/cambiar-password', requireAuth, async (req, res) => {
       });
     }
 
-    if (nuevaPassword.length < 6) {
+    const errPolitica = validarPoliticaPassword(nuevaPassword);
+    if (errPolitica) {
       return res.status(400).json({
         ok: false,
-        error: 'La nueva contraseña debe tener al menos 6 caracteres.',
+        error: errPolitica,
       });
     }
 

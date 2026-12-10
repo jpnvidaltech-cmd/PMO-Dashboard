@@ -3587,6 +3587,72 @@ body.role-lector input[type="checkbox"] {
   text-overflow: ellipsis;
 }
 
+/* Modal Reset Password + Checklist en vivo */
+.pw-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.pw-input-wrap input {
+  width: 100%;
+  padding-right: 36px;
+}
+
+.pw-toggle-btn {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  padding: 2px;
+  color: var(--text-muted);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pw-toggle-btn:hover {
+  color: var(--text-main);
+}
+
+.pw-toggle-btn .material-symbols-outlined {
+  font-size: 18px;
+}
+
+.pw-rules-box {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.pw-rule-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  transition: color 140ms ease-out;
+}
+
+.pw-rule-item .material-symbols-outlined {
+  font-size: 17px;
+  flex-shrink: 0;
+}
+
+.pw-rule-item.is-valid {
+  color: #16a34a;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .pw-rule-item.is-valid {
+  color: #4ade80;
+}
+
 .admin-user-cell {
   display: flex;
   align-items: center;

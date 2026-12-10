@@ -13,6 +13,8 @@
 
   const TOKEN_KEY = 'DASHMCH_JWT_TOKEN';
   const USER_KEY = 'DASHMCH_USER_DATA';
+  const LAST_ACTIVITY_KEY = 'DASHMCH_LAST_ACTIVITY';
+  const IDLE_TIMEOUT_MS = 20 * 60 * 1000; // 20 minutos de inactividad
 
   const API = {
     baseUrl: defaultApiBase,
@@ -22,14 +24,31 @@
       return localStorage.getItem(TOKEN_KEY);
     },
 
+    touchActivity() {
+      if (this.getToken()) {
+        localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
+      }
+    },
+
+    isIdleExpired() {
+      if (!this.getToken()) return false;
+      const raw = localStorage.getItem(LAST_ACTIVITY_KEY);
+      if (!raw) return false;
+      const last = parseInt(raw, 10);
+      if (isNaN(last)) return false;
+      return (Date.now() - last) > IDLE_TIMEOUT_MS;
+    },
+
     setSession(token, user) {
       if (token) localStorage.setItem(TOKEN_KEY, token);
       if (user) localStorage.setItem(USER_KEY, JSON.stringify(user));
+      localStorage.setItem(LAST_ACTIVITY_KEY, String(Date.now()));
     },
 
     clearSession() {
       localStorage.removeItem(TOKEN_KEY);
       localStorage.removeItem(USER_KEY);
+      localStorage.removeItem(LAST_ACTIVITY_KEY);
     },
 
     getUser() {
@@ -63,6 +82,14 @@
 
       const token = this.getToken();
       if (token) {
+        if (this.isIdleExpired()) {
+          this.clearSession();
+          if (typeof window.onSesionExpirada === 'function') {
+            window.onSesionExpirada('Su sesión se cerró automáticamente por inactividad (20 minutos).');
+          }
+          throw new Error('Sesión expirada por inactividad.');
+        }
+        this.touchActivity();
         headers['Authorization'] = `Bearer ${token}`;
       }
 
@@ -74,11 +101,11 @@
 
         // Si el servidor responde 401 Unauthorized, la sesión expiró o es inválida
         if (res.status === 401) {
+          const errData = await res.json().catch(() => ({}));
           this.clearSession();
           if (typeof window.onSesionExpirada === 'function') {
-            window.onSesionExpirada();
+            window.onSesionExpirada(errData.error || 'Su sesión ha expirado. Ingrese nuevamente.');
           }
-          const errData = await res.json().catch(() => ({}));
           throw new Error(errData.error || 'Sesión no autorizada o expirada.');
         }
 

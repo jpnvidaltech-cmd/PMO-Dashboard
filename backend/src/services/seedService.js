@@ -21,6 +21,8 @@ async function inicializarBaseDeDatos() {
         nombre_completo VARCHAR(100) NOT NULL,
         rol VARCHAR(20) NOT NULL CHECK (rol IN ('admin', 'pmo', 'lector')),
         activo BOOLEAN DEFAULT TRUE,
+        es_superadmin BOOLEAN NOT NULL DEFAULT FALSE,
+        ultima_actividad TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
         updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
@@ -71,15 +73,17 @@ async function inicializarBaseDeDatos() {
       ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS gantt JSONB DEFAULT NULL;
       ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS origen VARCHAR(20) NOT NULL DEFAULT 'manual';
       ALTER TABLE proyectos ADD COLUMN IF NOT EXISTS planner_id VARCHAR(100);
+      ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS es_superadmin BOOLEAN NOT NULL DEFAULT FALSE;
+      ALTER TABLE usuarios ADD COLUMN IF NOT EXISTS ultima_actividad TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP;
     `);
 
     // 2. Verificar usuarios por defecto
     const userCheck = await db.query('SELECT COUNT(*) FROM usuarios');
     if (parseInt(userCheck.rows[0].count, 10) === 0) {
       console.log('Creando usuarios iniciales por defecto...');
-      const adminPass = await bcrypt.hash('admin123', 10);
-      const pmoPass = await bcrypt.hash('pmo123', 10);
-      const lectorPass = await bcrypt.hash('lector123', 10);
+      const adminPass = await bcrypt.hash('admin123#!', 10);
+      const pmoPass = await bcrypt.hash('pmo123#!', 10);
+      const lectorPass = await bcrypt.hash('lector123#!', 10);
 
       await db.query(`
         INSERT INTO usuarios (username, email, password_hash, nombre_completo, rol, activo)
@@ -98,12 +102,13 @@ async function inicializarBaseDeDatos() {
       const superEmail = (process.env.SUPERADMIN_EMAIL || `${superUser}@dashmch.local`).trim().toLowerCase();
       const superHash = await bcrypt.hash(superPass, 10);
       await db.query(`
-        INSERT INTO usuarios (username, email, password_hash, nombre_completo, rol, activo)
-        VALUES ($1, $2, $3, 'Superadmin (Respaldo)', 'admin', true)
+        INSERT INTO usuarios (username, email, password_hash, nombre_completo, rol, activo, es_superadmin)
+        VALUES ($1, $2, $3, 'Superadmin (Respaldo)', 'admin', true, true)
         ON CONFLICT (username) DO UPDATE SET
           password_hash = EXCLUDED.password_hash,
           rol = 'admin',
           activo = true,
+          es_superadmin = true,
           updated_at = NOW()
       `, [superUser, superEmail, superHash]);
       console.log(`✅ Cuenta de respaldo Superadmin ('${superUser}') sincronizada desde variables de entorno.`);

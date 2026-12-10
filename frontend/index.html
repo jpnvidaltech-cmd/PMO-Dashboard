@@ -489,7 +489,7 @@
               </div>
               <div class="form-group">
                 <label for="adminNewPassword">Contraseña</label>
-                <input type="password" id="adminNewPassword" placeholder="mínimo 6 caracteres" required minlength="6">
+                <input type="password" id="adminNewPassword" placeholder="mín. 8, número y símbolo" required minlength="8">
               </div>
             </div>
             <div class="admin-create-actions-row">
@@ -538,6 +538,75 @@
       <div class="modal-footer">
         <button type="button" class="btn btn-outline" onclick="cerrarModalAdminUsuarios()">Cerrar</button>
       </div>
+    </div>
+  </div>
+
+  <!-- MODAL: Restablecer Contraseña de Usuario (Solo Admin) -->
+  <div class="modal-overlay" id="modalResetPasswordAdmin">
+    <div class="modal-content" style="max-width: 460px;">
+      <div class="modal-header modal-admin-header">
+        <div class="modal-admin-title-group">
+          <div class="modal-admin-icon">
+            <span class="material-symbols-outlined">key</span>
+          </div>
+          <div>
+            <h2>Restablecer Contraseña</h2>
+            <small class="text-muted">Usuario objetivo: <strong id="resetPassTargetLabel">@usuario</strong></small>
+          </div>
+        </div>
+        <button type="button" class="btn-icon" onclick="cerrarModalResetPassword()" aria-label="Cerrar modal">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <form id="formResetPasswordAdmin" onsubmit="confirmarResetPasswordAdmin(event)">
+        <input type="hidden" id="resetPassUserId">
+        <div class="modal-body" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="form-group">
+            <label for="resetPassInput1">Nueva Contraseña</label>
+            <div class="pw-input-wrap">
+              <input type="password" id="resetPassInput1" placeholder="Ingresa la nueva contraseña" required oninput="evaluarRequisitosPasswordModal()">
+              <button type="button" class="pw-toggle-btn" onclick="toggleVisibilidadPassword('resetPassInput1', this)" title="Mostrar / ocultar">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="resetPassInput2">Confirmar Nueva Contraseña</label>
+            <div class="pw-input-wrap">
+              <input type="password" id="resetPassInput2" placeholder="Repite la nueva contraseña" required oninput="evaluarRequisitosPasswordModal()">
+              <button type="button" class="pw-toggle-btn" onclick="toggleVisibilidadPassword('resetPassInput2', this)" title="Mostrar / ocultar">
+                <span class="material-symbols-outlined">visibility</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="pw-rules-box" aria-live="polite">
+            <div class="pw-rule-item" id="pwRuleLength">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Mínimo 8 caracteres</span>
+            </div>
+            <div class="pw-rule-item" id="pwRuleNumber">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Al menos un número (0-9)</span>
+            </div>
+            <div class="pw-rule-item" id="pwRuleSpecial">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Al menos un carácter especial (!@#$%...)</span>
+            </div>
+            <div class="pw-rule-item" id="pwRuleMatch">
+              <span class="material-symbols-outlined">radio_button_unchecked</span>
+              <span>Ambas contraseñas coinciden</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-outline" onclick="cerrarModalResetPassword()">Cancelar</button>
+          <button type="submit" id="btnConfirmarResetPass" class="btn btn-primary" disabled>Restablecer Contraseña</button>
+        </div>
+      </form>
     </div>
   </div>
 

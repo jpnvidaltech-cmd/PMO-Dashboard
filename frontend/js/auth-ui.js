@@ -2,8 +2,11 @@
 
 (function(window) {
   // Manejo de expiración de sesión
-  window.onSesionExpirada = function() {
-    mostrarModalLogin("Su sesión ha expirado. Ingrese nuevamente.");
+  window.onSesionExpirada = function(mensaje) {
+    cerrarModalAdminUsuarios();
+    cerrarModalAdminAuditoria();
+    cerrarModalResetPassword();
+    mostrarModalLogin(mensaje || "Su sesión ha expirado. Ingrese nuevamente.");
     actualizarBarraUsuarioUI();
   };
 
@@ -281,19 +284,101 @@
     }
   }
 
-  async function resetearClaveUsuario(id, username) {
-    const nueva = prompt(`Ingrese la nueva contraseña temporal para el usuario "${username}" (mínimo 6 caracteres):`);
-    if (!nueva) return;
-    if (nueva.length < 6) {
-      alert("La contraseña debe tener al menos 6 caracteres.");
+  function validarPoliticaPasswordCliente(pw) {
+    if (typeof pw !== "string" || pw.length < 8) {
+      return "La contraseña debe tener un mínimo de 8 caracteres.";
+    }
+    if (!/\d/.test(pw)) {
+      return "La contraseña debe incluir al menos un número (0-9).";
+    }
+    if (!/[^A-Za-z0-9\s]/.test(pw)) {
+      return "La contraseña debe incluir al menos un carácter especial (ej: !@#$%...).";
+    }
+    return null;
+  }
+
+  function resetearClaveUsuario(id, username) {
+    const modal = document.getElementById("modalResetPasswordAdmin");
+    if (!modal) return;
+    document.getElementById("resetPassUserId").value = String(id);
+    document.getElementById("resetPassTargetLabel").textContent = `@${username}`;
+    const inp1 = document.getElementById("resetPassInput1");
+    const inp2 = document.getElementById("resetPassInput2");
+    if (inp1) { inp1.value = ""; inp1.type = "password"; }
+    if (inp2) { inp2.value = ""; inp2.type = "password"; }
+    modal.querySelectorAll(".pw-toggle-btn .material-symbols-outlined").forEach(ic => {
+      ic.textContent = "visibility";
+    });
+    evaluarRequisitosPasswordModal();
+    modal.classList.add("activo");
+    if (inp1) setTimeout(() => inp1.focus(), 50);
+  }
+
+  function cerrarModalResetPassword() {
+    const modal = document.getElementById("modalResetPasswordAdmin");
+    if (modal) modal.classList.remove("activo");
+  }
+
+  function toggleVisibilidadPassword(inputId, btn) {
+    const inp = document.getElementById(inputId);
+    if (!inp) return;
+    const mostrar = inp.type === "password";
+    inp.type = mostrar ? "text" : "password";
+    const icon = btn?.querySelector(".material-symbols-outlined");
+    if (icon) icon.textContent = mostrar ? "visibility_off" : "visibility";
+  }
+
+  function actualizarReglaVisual(elId, cumple) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.classList.toggle("is-valid", Boolean(cumple));
+    const icon = el.querySelector(".material-symbols-outlined");
+    if (icon) icon.textContent = cumple ? "check_circle" : "radio_button_unchecked";
+  }
+
+  function evaluarRequisitosPasswordModal() {
+    const p1 = document.getElementById("resetPassInput1")?.value || "";
+    const p2 = document.getElementById("resetPassInput2")?.value || "";
+
+    const okLen = p1.length >= 8;
+    const okNum = /\d/.test(p1);
+    const okSpec = /[^A-Za-z0-9\s]/.test(p1);
+    const okMatch = p1.length > 0 && p1 === p2;
+
+    actualizarReglaVisual("pwRuleLength", okLen);
+    actualizarReglaVisual("pwRuleNumber", okNum);
+    actualizarReglaVisual("pwRuleSpecial", okSpec);
+    actualizarReglaVisual("pwRuleMatch", okMatch);
+
+    const btn = document.getElementById("btnConfirmarResetPass");
+    if (btn) {
+      btn.disabled = !(okLen && okNum && okSpec && okMatch);
+    }
+  }
+
+  async function confirmarResetPasswordAdmin(e) {
+    e.preventDefault();
+    const id = document.getElementById("resetPassUserId")?.value;
+    const username = document.getElementById("resetPassTargetLabel")?.textContent || "usuario";
+    const p1 = document.getElementById("resetPassInput1")?.value || "";
+    const p2 = document.getElementById("resetPassInput2")?.value || "";
+
+    const errPol = validarPoliticaPasswordCliente(p1);
+    if (errPol) {
+      alert(errPol);
+      return;
+    }
+    if (p1 !== p2) {
+      alert("Las contraseñas ingresadas no coinciden.");
       return;
     }
 
     try {
-      await API.Admin.resetPassword(id, nueva);
-      mostrarToast(`Contraseña actualizada para ${username}.`, "success");
-    } catch (e) {
-      alert("Error: " + e.message);
+      await API.Admin.resetPassword(id, p1);
+      cerrarModalResetPassword();
+      mostrarToast(`Contraseña restablecida para ${username}.`, "success");
+    } catch (err) {
+      alert("Error al restablecer contraseña: " + err.message);
     }
   }
 
@@ -304,6 +389,12 @@
     const nombreCompleto = document.getElementById("adminNewNombre").value.trim();
     const password = document.getElementById("adminNewPassword").value;
     const rol = document.getElementById("adminNewRol").value;
+
+    const errPol = validarPoliticaPasswordCliente(password);
+    if (errPol) {
+      alert(errPol);
+      return;
+    }
 
     try {
       await API.Admin.crearUsuario({ username, email, nombreCompleto, password, rol });
@@ -419,20 +510,54 @@
     }).join('');
   }
 
+  function iniciarMonitorInactividad() {
+    let ultimoRegistroLocal = 0;
+    const registrarActividad = () => {
+      if (!API.isAuthenticated()) return;
+      const ahora = Date.now();
+      if (ahora - ultimoRegistroLocal > 15000) {
+        ultimoRegistroLocal = ahora;
+        API.touchActivity();
+      }
+    };
+
+    ["mousemove", "keydown", "click", "scroll", "touchstart"].forEach(evt => {
+      window.addEventListener(evt, registrarActividad, { passive: true });
+    });
+
+    const verificarExpiracion = () => {
+      if (API.isAuthenticated() && API.isIdleExpired()) {
+        API.clearSession();
+        window.onSesionExpirada("Su sesión se cerró automáticamente por inactividad (20 minutos).");
+      }
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) verificarExpiracion();
+    });
+
+    setInterval(verificarExpiracion, 30000);
+  }
+
   // Inicialización de la sesión al cargar
   window.addEventListener('DOMContentLoaded', async () => {
+    iniciarMonitorInactividad();
     actualizarBarraUsuarioUI();
 
     // Si no está autenticado, solicitar login
     if (!API.isAuthenticated()) {
       mostrarModalLogin();
+    } else if (API.isIdleExpired()) {
+      API.clearSession();
+      window.onSesionExpirada("Su sesión se cerró automáticamente por inactividad (20 minutos).");
     } else {
       // Validar token en segundo plano
       try {
         await API.Auth.me();
+        API.touchActivity();
         actualizarBarraUsuarioUI();
       } catch (e) {
-        mostrarModalLogin("Su sesión ha expirado.");
+        mostrarModalLogin(e.message || "Su sesión ha expirado.");
       }
     }
   });
@@ -451,5 +576,9 @@
   window.filtrarTablaAuditoriaAdmin = filtrarTablaAuditoriaAdmin;
   window.cambiarEstadoUsuario = cambiarEstadoUsuario;
   window.resetearClaveUsuario = resetearClaveUsuario;
+  window.cerrarModalResetPassword = cerrarModalResetPassword;
+  window.toggleVisibilidadPassword = toggleVisibilidadPassword;
+  window.evaluarRequisitosPasswordModal = evaluarRequisitosPasswordModal;
+  window.confirmarResetPasswordAdmin = confirmarResetPasswordAdmin;
   window.crearNuevoUsuarioAdmin = crearNuevoUsuarioAdmin;
 })(window);

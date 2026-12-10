@@ -3,7 +3,7 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const db = require('../config/db');
-const { requireAuth, requireRole, registrarAuditoria } = require('../middleware/auth');
+const { requireAuth, requireRole, registrarAuditoria, esCuentaSuperadmin, validarPoliticaPassword } = require('../middleware/auth');
 
 // Todas las rutas de este router requieren rol de Administrador
 router.use(requireAuth, requireRole(['admin']));
@@ -15,12 +15,17 @@ router.use(requireAuth, requireRole(['admin']));
 router.get('/usuarios', async (req, res) => {
   try {
     const result = await db.query(`
-      SELECT id, username, email, nombre_completo, rol, activo, created_at, updated_at
+      SELECT id, username, email, nombre_completo, rol, activo, COALESCE(es_superadmin, false) AS es_superadmin, created_at, updated_at
       FROM usuarios
       ORDER BY id ASC
     `);
 
-    return res.json({ ok: true, data: result.rows });
+    const solicitanteEsSuper = esCuentaSuperadmin(req.user);
+    const data = solicitanteEsSuper
+      ? result.rows
+      : result.rows.filter(u => !esCuentaSuperadmin(u));
+
+    return res.json({ ok: true, data });
   } catch (err) {
     console.error('Error al listar usuarios:', err);
     return res.status(500).json({ ok: false, error: 'Error al recuperar usuarios.' });
@@ -49,8 +54,14 @@ router.post('/usuarios', async (req, res) => {
       });
     }
 
-    if (password.length < 6) {
-      return res.status(400).json({ ok: false, error: 'La contraseña debe tener mínimo 6 caracteres.' });
+    const errPolitica = validarPoliticaPassword(password);
+    if (errPolitica) {
+      return res.status(400).json({ ok: false, error: errPolitica });
+    }
+
+    const superUser = (process.env.SUPERADMIN_USER || 'superadmin').trim().toLowerCase();
+    if (username.trim().toLowerCase() === superUser) {
+      return res.status(403).json({ ok: false, error: 'El nombre de usuario reservado para Superadmin no puede ser creado manualmente.' });
     }
 
     const passwordHash = await bcrypt.hash(password, 10);
@@ -110,6 +121,15 @@ router.put('/usuarios/:id/estado', async (req, res) => {
       return res.status(400).json({ ok: false, error: 'No puede desactivar su propia cuenta de administrador.' });
     }
 
+    const targetCheck = await db.query('SELECT id, username, COALESCE(es_superadmin, false) AS es_superadmin FROM usuarios WHERE id = $1', [id]);
+    if (targetCheck.rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Usuario no encontrado.' });
+    }
+    if (esCuentaSuperadmin(targetCheck.rows[0]) && !esCuentaSuperadmin(req.user)) {
+      await registrarAuditoria(req.user.id, req.user.username, 'BLOCKED_SUPERADMIN_STATE', 'usuarios', String(id));
+      return res.status(403).json({ ok: false, error: 'Acceso denegado: No tiene permisos para modificar el estado de una cuenta Superadmin.' });
+    }
+
     const result = await db.query(
       'UPDATE usuarios SET activo = $1, updated_at = NOW() WHERE id = $2 RETURNING id, username, activo',
       [activo, id]
@@ -142,8 +162,18 @@ router.put('/usuarios/:id/reset-password', async (req, res) => {
     const { id } = req.params;
     const { nuevaPassword } = req.body;
 
-    if (!nuevaPassword || nuevaPassword.length < 6) {
-      return res.status(400).json({ ok: false, error: 'La nueva contraseña debe tener mínimo 6 caracteres.' });
+    const errPolitica = validarPoliticaPassword(nuevaPassword);
+    if (errPolitica) {
+      return res.status(400).json({ ok: false, error: errPolitica });
+    }
+
+    const targetCheck = await db.query('SELECT id, username, COALESCE(es_superadmin, false) AS es_superadmin FROM usuarios WHERE id = $1', [id]);
+    if (targetCheck.rows.length === 0) {
+      return res.status(404).json({ ok: false, error: 'Usuario no encontrado.' });
+    }
+    if (esCuentaSuperadmin(targetCheck.rows[0]) && !esCuentaSuperadmin(req.user)) {
+      await registrarAuditoria(req.user.id, req.user.username, 'BLOCKED_SUPERADMIN_RESET', 'usuarios', String(id));
+      return res.status(403).json({ ok: false, error: 'Acceso denegado: No tiene permisos para restablecer la contraseña de una cuenta Superadmin.' });
     }
 
     const hash = await bcrypt.hash(nuevaPassword, 10);
