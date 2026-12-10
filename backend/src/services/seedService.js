@@ -153,7 +153,7 @@ async function inicializarBaseDeDatos() {
             p.area || 'Trabajo',
             p.fecha || null,
             p.fechaLimite || null,
-            p.estado || 'En Relevamiento y Análisis',
+            p.estado || 'Relevamiento',
             p.prioridad || 'Media',
             p.complejidad || 'Media',
             p.solicitante || null,

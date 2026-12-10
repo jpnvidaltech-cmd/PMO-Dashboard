@@ -33,3 +33,4 @@ env/
 design/
 gantt/
 roles_permisos_y_seed.md
+database/seed_proyectos.backup.json
