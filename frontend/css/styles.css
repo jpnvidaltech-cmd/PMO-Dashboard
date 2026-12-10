@@ -4566,6 +4566,16 @@ body.role-lector input[type="checkbox"] {
   border-radius: 10px;
   padding: 10px 14px;
   backdrop-filter: blur(8px);
+  min-width: 0;
+}
+
+.spatial-stage-header-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  pointer-events: auto;
 }
 
 [data-theme="dark"] .spatial-stage-header-card {
@@ -4584,6 +4594,8 @@ body.role-lector input[type="checkbox"] {
   font-size: 11.5px;
   font-weight: 500;
   color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 [data-theme="dark"] .spatial-stage-hint {

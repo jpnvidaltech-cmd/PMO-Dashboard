@@ -427,7 +427,7 @@ function renderEspacial() {
               <h2 class="spatial-stage-title">${escapeEspacial(stageTitle)}</h2>
               <p class="spatial-stage-subtitle">${escapeEspacial(stageSubtitle)}</p>
             </div>
-            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap; pointer-events:auto;">
+            <div class="spatial-stage-header-right">
               ${activeSec ? `
                 <div class="spatial-focus-toggle" role="group" aria-label="Foco de Nivel 2">
                   <button type="button" class="spatial-focus-btn ${spatialState.level2Focus === 'plataformas' && !activePlat ? 'active' : ''}" onclick="espacialCambiarFocoNivel2('plataformas')" title="Agrupar por Plataformas">
