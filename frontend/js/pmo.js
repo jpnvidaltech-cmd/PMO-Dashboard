@@ -205,31 +205,31 @@ function renderFilasTabla(proyectosFiltrados) {
           </div>
         </td>
         <td>
-          <div class="pmo-init-title" title="${(p.proyecto || '').replace(/"/g, '&quot;')}">${p.proyecto || 'Sin Nombre'}</div>
+          <div class="pmo-init-title" title="${escapeHtml(p.proyecto || '')}">${escapeHtml(p.proyecto || 'Sin Nombre')}</div>
           <div class="pmo-init-meta">
             <span class="badge-area-pill ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">
               <span class="material-symbols-outlined">apartment</span>
-              <span>${p.area || 'General'}</span>
+              <span>${escapeHtml(p.area || 'General')}</span>
             </span>
-            ${p.expediente ? `<span class="pmo-meta-sep">•</span><span class="pmo-meta-exp">${p.expediente}</span>` : ''}
+            ${p.expediente ? `<span class="pmo-meta-sep">•</span><span class="pmo-meta-exp">${escapeHtml(p.expediente)}</span>` : ''}
             ${p.fechaLimite ? `<span class="pmo-meta-sep">•</span>${calcularBadgePlazo(p.fechaLimite)}` : ''}
-            ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${p.riesgos.replace(/"/g, '&quot;')}"><span class="material-symbols-outlined">warning</span></span>` : ''}
+            ${p.riesgos ? `<span class="pmo-meta-indicator is-risk" title="Riesgo: ${escapeHtml(p.riesgos)}"><span class="material-symbols-outlined">warning</span></span>` : ''}
             ${cantTickets > 0 ? `<span class="pmo-meta-indicator" title="${cantTickets} ticket(s) vinculados"><span class="material-symbols-outlined">confirmation_number</span>${cantTickets}</span>` : ''}
             ${p.origen === 'planner' ? `<span class="pmo-meta-indicator is-planner" title="Sincronizado desde Microsoft Planner"><span class="material-symbols-outlined">view_kanban</span>Planner</span>` : ''}
             ${(p.gantt && Array.isArray(p.gantt.items) && p.gantt.items.length > 0) ? `<button type="button" class="pmo-meta-indicator is-gantt" onclick="abrirGanttProyecto('${idKey}')" title="Ver cronograma Gantt (${p.gantt.items.length} ítems)"><span class="material-symbols-outlined">view_timeline</span>Gantt</button>` : ''}
           </div>
         </td>
-        <td><span class="badge badge-tipo">${p.tipo || 'General'}</span></td>
-        <td>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${p.estado || '-'}</span>`}</td>
+        <td><span class="badge badge-tipo">${escapeHtml(p.tipo || 'General')}</span></td>
+        <td>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${escapeHtml(p.estado || '-')}</span>`}</td>
         <td>
           <span class="pmo-priority-wrap">
             <span class="pmo-priority-dot ${dotClass}"></span>
-            <span>${p.prioridad || 'Media'}</span>
+            <span>${escapeHtml(p.prioridad || 'Media')}</span>
           </span>
         </td>
         <td>
-          <div class="pmo-resp-name" title="${(p.responsable || '').replace(/"/g, '&quot;')}">${p.responsable || '-'}</div>
-          ${p.proximoHito ? `<div class="pmo-resp-hito" title="${p.proximoHito.replace(/"/g, '&quot;')}">🎯 ${p.proximoHito}</div>` : ''}
+          <div class="pmo-resp-name" title="${escapeHtml(p.responsable || '')}">${escapeHtml(p.responsable || '-')}</div>
+          ${p.proximoHito ? `<div class="pmo-resp-hito" title="${escapeHtml(p.proximoHito)}">🎯 ${escapeHtml(p.proximoHito)}</div>` : ''}
         </td>
         <td style="text-align:right;">
           <div class="pmo-actions-grid">

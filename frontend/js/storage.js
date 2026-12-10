@@ -603,6 +603,15 @@ function generarNuevoCodigo() {
   return "REQ-" + String(maxNum + 1).padStart(2, "0");
 }
 
+function escapeHtml(val) {
+  return String(val == null ? "" : val)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 function generarId() {
   return "proj-" + Date.now() + "-" + Math.random().toString(36).substr(2, 5);
 }

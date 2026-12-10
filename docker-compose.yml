@@ -14,7 +14,7 @@ services:
       - postgres_data:/var/lib/postgresql/data
       - ./database/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
     ports:
-      - "${DB_PORT_HOST:-5432}:5432"
+      - "127.0.0.1:${DB_PORT_HOST:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-dashmch_user} -d ${DB_NAME:-dashmch_db}"]
       interval: 5s
@@ -40,7 +40,8 @@ services:
       DB_USER: ${DB_USER:-dashmch_user}
       DB_PASSWORD: ${DB_PASSWORD:-dashmch_secure_pass}
       JWT_SECRET: ${JWT_SECRET:-super_secret_dashmch_jwt_key_2026_change_in_production}
-      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-12h}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
       SUPERADMIN_USER: ${SUPERADMIN_USER:-superadmin}
       SUPERADMIN_PASSWORD: ${SUPERADMIN_PASSWORD:-}
     volumes:

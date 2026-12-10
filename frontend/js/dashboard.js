@@ -136,18 +136,18 @@ function renderDashboard() {
               return `
               <tr>
                 <td>
-                  <strong>${p.proyecto || ''}</strong>
-                  ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600;">📁 ${p.expediente}</div>` : ''}
+                  <strong>${escapeHtml(p.proyecto || '')}</strong>
+                  ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600;">📁 ${escapeHtml(p.expediente)}</div>` : ''}
                 </td>
-                <td><span class="badge badge-tipo">${p.tipo || ''}</span></td>
-                <td><span class="badge badge-area ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">${p.area || '-'}</span></td>
+                <td><span class="badge badge-tipo">${escapeHtml(p.tipo || '')}</span></td>
+                <td><span class="badge badge-area ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">${escapeHtml(p.area || '-')}</span></td>
                 <td>
-                  ${p.fechaLimite ? `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:bold;">⏰ ${p.fechaLimite}</span>` : (p.fecha || '-')}
+                  ${p.fechaLimite ? `<span class="badge" style="background:#fee2e2; color:#b91c1c; font-weight:bold;">⏰ ${escapeHtml(p.fechaLimite)}</span>` : escapeHtml(p.fecha || '-')}
                 </td>
-                <td>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${p.estado || '-'}</span>`}</td>
-                <td><span class="badge badge-comp-${compClass}">${p.complejidad || '-'}</span></td>
-                <td><small>${p.responsable || '-'}</small></td>
-                <td><small style="color:#2563eb; font-weight:600;">🎯 ${p.proximoHito || '-'}</small></td>
+                <td>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${escapeHtml(p.estado || '-')}</span>`}</td>
+                <td><span class="badge badge-comp-${compClass}">${escapeHtml(p.complejidad || '-')}</span></td>
+                <td><small>${escapeHtml(p.responsable || '-')}</small></td>
+                <td><small style="color:#2563eb; font-weight:600;">🎯 ${escapeHtml(p.proximoHito || '-')}</small></td>
               </tr>
             `}).join('')}
           </tbody>

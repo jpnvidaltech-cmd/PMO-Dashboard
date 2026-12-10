@@ -3,16 +3,29 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const rateLimit = require('express-rate-limit');
 const db = require('../config/db');
 const { requireAuth, registrarAuditoria, esCuentaSuperadmin, validarPoliticaPassword, JWT_SECRET } = require('../middleware/auth');
 
-const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '7d';
+const JWT_EXPIRES_IN = process.env.JWT_EXPIRES_IN || '12h';
+
+const loginLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 12,
+  skipSuccessfulRequests: true,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    ok: false,
+    error: 'Demasiados intentos fallidos de inicio de sesión. Por seguridad, aguarde 15 minutos antes de reintentar.',
+  },
+});
 
 /**
  * POST /api/auth/login
  * Iniciar sesión con username/email y contraseña
  */
-router.post('/login', async (req, res) => {
+router.post('/login', loginLimiter, async (req, res) => {
   try {
     const { username, password } = req.body;
 

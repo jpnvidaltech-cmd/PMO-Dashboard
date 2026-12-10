@@ -2,7 +2,11 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'super_secret_dashmch_jwt_key_2026_change_in_production';
+const DEFAULT_JWT_SECRET = 'super_secret_dashmch_jwt_key_2026_change_in_production';
+const JWT_SECRET = (process.env.JWT_SECRET || '').trim() || DEFAULT_JWT_SECRET;
+if (!process.env.JWT_SECRET || JWT_SECRET === DEFAULT_JWT_SECRET) {
+  console.warn('⚠️ [SEGURIDAD] JWT_SECRET está usando el valor por defecto o no fue definido. Configura un JWT_SECRET único y aleatorio en las variables de entorno.');
+}
 const IDLE_TIMEOUT_MINUTES = Math.max(1, parseInt(process.env.IDLE_TIMEOUT_MINUTES || '20', 10) || 20);
 
 function esCuentaSuperadmin(userRow) {

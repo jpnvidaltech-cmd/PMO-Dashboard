@@ -127,17 +127,17 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
       <div class="planner-card-header">
         <div>
           <div style="display:flex; align-items:center; gap:8px; margin-bottom:4px;">
-            <span class="badge badge-id">${codigo}</span>
+            <span class="badge badge-id">${escapeHtml(codigo)}</span>
             ${p.destacadoDirector ? `<span class="badge badge-director-chip" title="Tema destacado para reunión con el Director">👔 Director</span>` : ''}
-            <h3 class="planner-title" style="margin-bottom:0;">${p.proyecto || 'Sin Nombre'}</h3>
+            <h3 class="planner-title" style="margin-bottom:0;">${escapeHtml(p.proyecto || 'Sin Nombre')}</h3>
           </div>
-          ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600; margin-bottom:4px;">📁 ${p.expediente}</div>` : ''}
+          ${p.expediente ? `<div style="font-size:11px; color:#1d4ed8; font-weight:600; margin-bottom:4px;">📁 ${escapeHtml(p.expediente)}</div>` : ''}
           <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
-            <span class="badge badge-tipo">${p.tipo || 'General'}</span>
-            <span class="badge badge-area ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">${p.area || 'General'}</span>
-            <span class="badge badge-${(p.prioridad || 'media').toLowerCase()}">${p.prioridad || 'Media'}</span>
-            <span class="badge badge-comp-${compClass}">${p.complejidad || '-'}</span>
-            ${p.fechaLimite ? `<span class="badge badge-alta" style="background:#fee2e2; color:#b91c1c;">⏰ Vence: ${p.fechaLimite}</span>` : ''}
+            <span class="badge badge-tipo">${escapeHtml(p.tipo || 'General')}</span>
+            <span class="badge badge-area ${typeof obtenerClaseArea === 'function' ? obtenerClaseArea(p.area) : ''}">${escapeHtml(p.area || 'General')}</span>
+            <span class="badge badge-${(p.prioridad || 'media').toLowerCase()}">${escapeHtml(p.prioridad || 'Media')}</span>
+            <span class="badge badge-comp-${compClass}">${escapeHtml(p.complejidad || '-')}</span>
+            ${p.fechaLimite ? `<span class="badge badge-alta" style="background:#fee2e2; color:#b91c1c;">⏰ Vence: ${escapeHtml(p.fechaLimite)}</span>` : ''}
           </div>
         </div>
         <div class="planner-progress-tag">${porcentaje}%</div>
@@ -207,13 +207,13 @@ function generarHtmlTarjetaKanban(p, indexMaster, esModal = false) {
 
       <div class="planner-footer">
         <div style="display: flex; justify-content: space-between; align-items: center;">
-          <small class="text-muted"><strong>Responsable:</strong> ${p.responsable || 'No asignado'}</small>
-          <small>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${p.estado || '-'}</span>`}</small>
+          <small class="text-muted"><strong>Responsable:</strong> ${escapeHtml(p.responsable || 'No asignado')}</small>
+          <small>${typeof renderBadgeEstado === 'function' ? renderBadgeEstado(p.estado) : `<span class="badge badge-estado">${escapeHtml(p.estado || '-')}</span>`}</small>
         </div>
-        ${p.proveedorExterno ? `<small class="text-muted" style="display:block; margin-top:2px;">🏢 <strong>Proveedor Externo:</strong> ${p.proveedorExterno}</small>` : ''}
-        ${p.proximoHito ? `<div class="next-step-box" style="border-left-color: #10b981;"><strong>Próximo Hito:</strong> ${p.proximoHito}</div>` : ''}
-        ${p.proximoPaso ? `<div class="next-step-box"><strong>Próximo Paso:</strong> ${p.proximoPaso}</div>` : ''}
-        ${p.descripcion ? `<div style="font-size:11px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:6px 8px; border-radius:4px; margin-top:6px; white-space:pre-wrap; max-height:110px; overflow-y:auto;">📝 <strong>Notas / Alcance:</strong>\n${p.descripcion}</div>` : ''}
+        ${p.proveedorExterno ? `<small class="text-muted" style="display:block; margin-top:2px;">🏢 <strong>Proveedor Externo:</strong> ${escapeHtml(p.proveedorExterno)}</small>` : ''}
+        ${p.proximoHito ? `<div class="next-step-box" style="border-left-color: #10b981;"><strong>Próximo Hito:</strong> ${escapeHtml(p.proximoHito)}</div>` : ''}
+        ${p.proximoPaso ? `<div class="next-step-box"><strong>Próximo Paso:</strong> ${escapeHtml(p.proximoPaso)}</div>` : ''}
+        ${p.descripcion ? `<div style="font-size:11px; color:var(--text-muted); background:var(--bg); border:1px solid var(--border); padding:6px 8px; border-radius:4px; margin-top:6px; white-space:pre-wrap; max-height:110px; overflow-y:auto;">📝 <strong>Notas / Alcance:</strong>\n${escapeHtml(p.descripcion)}</div>` : ''}
 
         <!-- Sección de Tickets de Sistemas / Ticketera -->
         <div class="planner-tickets-section">

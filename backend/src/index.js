@@ -1,6 +1,8 @@
 // backend/src/index.js - Punto de Entrada de la API REST DashMCH-Server
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
 const { inicializarBaseDeDatos } = require('./services/seedService');
@@ -11,12 +13,47 @@ const adminRoutes = require('./routes/admin');
 const app = express();
 const PORT = process.env.PORT || 3000;
 
-// Configuración de Middlewares globales
+// Confiar en el proxy inverso (Nginx / EasyPanel / Dokploy) para leer IP real del cliente
+app.set('trust proxy', 1);
+
+// Cabeceras HTTP de seguridad
+app.use(helmet({
+  contentSecurityPolicy: false,
+  crossOriginEmbedderPolicy: false,
+}));
+
+// Configuración de CORS (compatible con same-origin vía Nginx y orígenes explícitos en CORS_ORIGIN)
+const corsOriginsEnv = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map(o => o.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: '*', // Permitir conexiones desde cualquier host/frontend
+  origin(origin, callback) {
+    // Peticiones same-origin / server-to-server / curl no envían header Origin
+    if (!origin) return callback(null, true);
+    if (corsOriginsEnv.length > 0) {
+      return callback(null, corsOriginsEnv.includes(origin));
+    }
+    // Sin CORS_ORIGIN explícito: permitir localhost en desarrollo; en producción solo same-origin (sin CORS externo)
+    if (process.env.NODE_ENV !== 'production' || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)) {
+      return callback(null, true);
+    }
+    return callback(null, false);
+  },
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization'],
 }));
+
+// Limitador general de peticiones a la API
+const apiLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 300,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { ok: false, error: 'Demasiadas solicitudes. Intente nuevamente en unos instantes.' },
+});
+app.use('/api/', apiLimiter);
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
